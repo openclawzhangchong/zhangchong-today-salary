@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>方向一 · 金币主角 · 今日薪资 Android UI</title>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(ellipse at 30% 0%,#12213a 0%,#0a1120 70%);color:#e8eef7;min-height:100vh}
+  .board{padding:44px 48px}
+  .board-head{display:flex;align-items:center;gap:16px}
+  .board-logo{width:54px;height:54px;border-radius:12px}
+  .board-title{font-size:28px;font-weight:700;color:#ffd75e;letter-spacing:1px}
+  .board-sub{font-size:14px;color:#7f96b8;margin-top:3px}
+  .board-note{margin-top:18px;font-size:14px;line-height:1.75;color:#b8c7de;max-width:760px;padding:14px 20px;border-left:3px solid #ffd75e;background:rgba(255,215,94,.06);border-radius:0 10px 10px 0}
+  .board-note b{color:#ffd75e;font-weight:600}
+  .phones{display:flex;gap:40px;align-items:flex-start;margin-top:38px;flex-wrap:wrap}
+  .phone-item{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .phone-label{font-size:14px;color:#ffd75e;font-weight:600;letter-spacing:2px}
+  .phone-hint{font-size:13px;color:#8fa6c4;text-align:center;max-width:280px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="board" id="root"></div>
+<script type="text/babel">
+const LOGO="data:image/png;base64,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";
+
+const androidFrameStyles = {
+  wrapper:{display:'inline-block',padding:10,background:'#1a1a1a',borderRadius:44,boxShadow:'0 0 0 2px #2a2a2a,0 24px 70px rgba(0,0,0,.5)',position:'relative'},
+  screen:{position:'relative',borderRadius:36,overflow:'hidden',background:'#fff'},
+  statusBar:{position:'absolute',top:0,left:0,right:0,height:32,display:'flex',alignItems:'center',justifyContent:'space-between',padding:'0 24px',fontSize:14,fontWeight:500,zIndex:20,pointerEvents:'none'},
+  punchHole:{position:'absolute',top:10,left:'50%',transform:'translateX(-50%)',width:14,height:14,background:'#000',borderRadius:'50%',zIndex:30},
+  content:{position:'absolute',top:32,left:0,right:0,bottom:24,overflow:'auto'},
+  navBar:{position:'absolute',bottom:0,left:0,right:0,height:24,display:'flex',alignItems:'center',justifyContent:'center',zIndex:10},
+};
+function AndroidFrame({children,width=412,height=892,time='17:35',battery=86}){
+  return <div style={androidFrameStyles.wrapper}>
+    <div style={{...androidFrameStyles.screen,width,height,background:'#0d1830'}}>
+      <div style={{...androidFrameStyles.statusBar,color:'#fff'}}>
+        <span>{time}</span>
+        <div style={{display:'flex',gap:6,alignItems:'center',fontSize:12}}>
+          <svg width="14" height="10" fill="currentColor"><rect x="0" y="6" width="2" height="4" rx=".5"/><rect x="4" y="4" width="2" height="6" rx=".5"/><rect x="8" y="2" width="2" height="8" rx=".5"/><rect x="12" y="0" width="2" height="10" rx=".5"/></svg>
+          <span>86%</span>
+        </div>
+      </div>
+      <div style={androidFrameStyles.punchHole}/>
+      <div style={androidFrameStyles.content}>{children}</div>
+      <div style={androidFrameStyles.navBar}><div style={{width:110,height:4,background:'rgba(255,255,255,.5)',borderRadius:99}}/></div>
+    </div>
+  </div>;
+}
+
+const GOLD='#ffd75e', GOLD2='#f5c518', DIM='#6b7f9e', MUTED='#8fa6c4';
+
+function Coin({progress=0.88,amount=180.70,onClick}){
+  const r=96, c=2*Math.PI*r, filled=c*progress;
+  return <div onClick={onClick} style={{cursor:'pointer',position:'relative',width:280,height:280,margin:'0 auto'}}>
+    <svg width="280" height="280" viewBox="0 0 280 280">
+      <defs>
+        <radialGradient id="coinFace" cx="38%" cy="32%">
+          <stop offset="0%" stopColor="#fff0b8"/><stop offset="55%" stopColor="#ffd75e"/><stop offset="100%" stopColor="#d99a12"/>
+        </radialGradient>
+        <linearGradient id="coinEdge" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#c8890c"/><stop offset="100%" stopColor="#8a5e06"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="140" cy="150" rx="118" ry="118" fill="url(#coinEdge)"/>
+      <ellipse cx="140" cy="140" rx="118" ry="118" fill="url(#coinFace)"/>
+      <ellipse cx="140" cy="140" rx="104" ry="104" fill="none" stroke="#b8800e" strokeWidth="2"/>
+      <circle cx="140" cy="140" r={r} fill="none" stroke="rgba(138,94,6,.25)" strokeWidth="7"/>
+      <circle cx="140" cy="140" r={r} fill="none" stroke="#7a5200" strokeWidth="7"
+        strokeDasharray={`${filled} ${c}`} strokeLinecap="round"
+        transform="rotate(-90 140 140)" style={{transition:'stroke-dasharray .4s'}}/>
+      <text x="140" y="112" textAnchor="middle" fill="#7a5200" fontSize="13" letterSpacing="3">今日已到账</text>
+      <text x="140" y="158" textAnchor="middle" fill="#5c3d00" fontSize="42" fontWeight="700">¥{amount.toFixed(2)}</text>
+      <text x="140" y="186" textAnchor="middle" fill="#8a5e06" fontSize="12">14:00 后 · 共 9.5 小时</text>
+    </svg>
+  </div>;
+}
+
+function StatusPill({paused,onToggle}){
+  return <div onClick={onToggle} style={{display:'inline-flex',alignItems:'center',gap:8,padding:'8px 18px',borderRadius:99,background:paused?'rgba(93,202,165,.12)':'rgba(255,215,94,.12)',border:`1px solid ${paused?'#5dcaa5':GOLD}`,cursor:'pointer'}}>
+    <span style={{width:8,height:8,borderRadius:'50%',background:paused?'#5dcaa5':GOLD,boxShadow:`0 0 10px ${paused?'#5dcaa5':GOLD}`}}/>
+    <span style={{fontSize:13,color:paused?'#5dcaa5':GOLD}}>{paused?'已暂停':'跟随时钟 · 计时中'}</span>
+  </div>;
+}
+
+function Home({paused,setPaused}){
+  return <div style={{padding:'26px 24px',height:'100%',display:'flex',flexDirection:'column',background:'radial-gradient(ellipse at 50% 22%,#1a2c4e 0%,#0d1830 60%)'}}>
+    <div style={{display:'flex',alignItems:'center',gap:10}}>
+      <img src={LOGO} style={{width:34,height:34}}/>
+      <span style={{fontSize:17,fontWeight:600,color:'#fff',letterSpacing:1}}>今日薪资</span>
+      <span style={{marginLeft:'auto',fontSize:12,color:DIM}}>周三 · 11月30日</span>
+    </div>
+    <div style={{marginTop:30}}><Coin progress={0.88} amount={180.70} onClick={()=>setPaused(!paused)}/></div>
+    <div style={{textAlign:'center',marginTop:6}}><StatusPill paused={paused} onToggle={()=>setPaused(!paused)}/></div>
+    <div style={{marginTop:'auto',display:'flex',gap:10,paddingBottom:20}}>
+      <div style={{flex:1,background:'rgba(255,255,255,.04)',border:'1px solid rgba(255,255,255,.08)',borderRadius:14,padding:'12px 14px'}}>
+        <div style={{fontSize:12,color:'#9db0cc'}}>每秒</div><div style={{fontSize:16,color:'#fff',fontWeight:600,marginTop:3}}>¥0.0058</div>
+      </div>
+      <div style={{flex:1,background:'rgba(255,255,255,.04)',border:'1px solid rgba(255,255,255,.08)',borderRadius:14,padding:'12px 14px'}}>
+        <div style={{fontSize:12,color:'#9db0cc'}}>已工作</div><div style={{fontSize:16,color:'#fff',fontWeight:600,marginTop:3}}>8h35m</div>
+      </div>
+      <div style={{flex:1,background:'rgba(255,255,255,.04)',border:'1px solid rgba(255,255,255,.08)',borderRadius:14,padding:'12px 14px'}}>
+        <div style={{fontSize:12,color:'#9db0cc'}}>剩余</div><div style={{fontSize:16,color:'#fff',fontWeight:600,marginTop:3}}>55m</div>
+      </div>
+    </div>
+    <div style={{display:'flex',gap:12,paddingBottom:8}}>
+      <button style={{flex:1,padding:14,borderRadius:14,border:'none',background:GOLD,color:'#1a2b45',fontSize:15,fontWeight:700}}>{paused?'继续计时':'暂停计时'}</button>
+      <button style={{padding:'14px 20px',borderRadius:14,border:'1px solid rgba(255,255,255,.18)',background:'transparent',color:'#cdd9ec',fontSize:14}}>重置</button>
+    </div>
+  </div>;
+}
+
+function Settings({sfx,setSfx,interval,setInterval}){
+  const Row=({label,value,onPress})=>{
+    const [v,setV]=React.useState(value);
+    return <div style={{display:'flex',alignItems:'center',padding:'15px 0',borderBottom:'1px solid rgba(255,255,255,.07)'}}>
+      <span style={{fontSize:14,color:'#cdd9ec'}}>{label}</span>
+      <input value={v} onChange={e=>setV(e.target.value)} onBlur={()=>onPress&&onPress(v)}
+        style={{marginLeft:'auto',width:120,textAlign:'right',background:'transparent',border:'none',outline:'none',color:GOLD,fontSize:15,fontWeight:600}}/>
+    </div>;
+  };
+  return <div style={{padding:'26px 24px',height:'100%',background:'#0d1830'}}>
+    <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
+      <span style={{fontSize:20,color:GOLD}}>‹</span>
+      <span style={{fontSize:18,fontWeight:600,color:'#fff'}}>设置</span>
+    </div>
+    <div style={{marginTop:10}}>
+      <Row label="日薪 (¥)" value="200" onPress={()=>{}}/>
+      <Row label="上班时间" value="08:00"/>
+      <Row label="下班时间" value="17:30"/>
+      <Row label="播报间隔 (¥)" value={String(interval)} onPress={x=>setInterval(parseInt(x)||10)}/>
+    </div>
+    <div style={{marginTop:24,fontSize:14,color:'#9db0cc',marginBottom:12}}>到账音效</div>
+    <div style={{display:'flex',gap:10}}>
+      {['金币落地','拼多多叮咚'].map((s,i)=><div key={s} onClick={()=>setSfx(s)}
+        style={{flex:1,padding:'14px 10px',borderRadius:14,cursor:'pointer',textAlign:'center',
+          background:sfx===s?'rgba(255,215,94,.14)':'rgba(255,255,255,.04)',
+          border:`1px solid ${sfx===s?GOLD:'rgba(255,255,255,.1)'}`,color:sfx===s?GOLD:'#9db0cc',fontSize:13}}>
+        {i===0?'🪙':'🔔'}<div style={{marginTop:6}}>{s}</div>
+      </div>)}
+    </div>
+    <button onClick={()=>setSfx(sfx)} style={{width:'100%',marginTop:18,padding:14,borderRadius:14,border:`1px solid ${GOLD}`,background:'transparent',color:GOLD,fontSize:14}}>试听音效</button>
+  </div>;
+}
+
+function Sound({sfx}){
+  return <div style={{padding:'26px 24px',height:'100%',background:'radial-gradient(ellipse at 50% 30%,#1a2c4e 0%,#0d1830 65%)',textAlign:'center'}}>
+    <div style={{fontSize:16,color:'#fff',marginBottom:40}}>‹&nbsp;&nbsp;到账音效</div>
+    <div style={{fontSize:14,color:'#9db0cc',marginTop:60}}>当前音效</div>
+    <div style={{fontSize:24,color:GOLD,fontWeight:600,marginTop:8}}>{sfx}</div>
+    <div style={{width:150,height:150,margin:'40px auto',borderRadius:'50%',background:'radial-gradient(circle,#ffd75e,#c8890c)',display:'flex',alignItems:'center',justifyContent:'center',fontSize:56,boxShadow:'0 0 50px rgba(255,215,94,.35)'}}>{sfx==='金币落地'?'🪙':'🔔'}</div>
+    <button style={{width:'100%',padding:14,borderRadius:14,border:'none',background:GOLD,color:'#1a2b45',fontSize:15,fontWeight:700}}>▶ 试听</button>
+  </div>;
+}
+
+function AppPhone({initial}){
+  const [screen,setScreen]=React.useState(initial);
+  const [paused,setPaused]=React.useState(false);
+  const [sfx,setSfx]=React.useState('金币落地');
+  const [interval,setInterval]=React.useState(10);
+  return <AndroidFrame>
+    {screen==='home'?<Home paused={paused} setPaused={setPaused}/>:
+     screen==='settings'?<Settings sfx={sfx} setSfx={setSfx} interval={interval} setInterval={setInterval}/>:
+     <Sound sfx={sfx}/>}
+    <div onClick={()=>setScreen('home')} style={{position:'absolute',bottom:8,left:'50%',transform:'translateX(-50%)',display:'flex',gap:26,zIndex:15,cursor:'pointer'}}>
+      {['home','settings','sound'].map(s=><span key={s} style={{width:8,height:8,borderRadius:'50%',background:screen===s?GOLD:'rgba(255,255,255,.25)',boxShadow:screen===s?`0 0 8px ${GOLD}`:'none'}}/>)}
+    </div>
+  </AndroidFrame>;
+}
+
+function Board(){
+  return <div className="board">
+    <div className="board-head">
+      <img className="board-logo" src={LOGO}/>
+      <div><div className="board-title">今日薪资 · Android UI 改版</div><div className="board-sub">方向一 · 金币主角 — 把 logo 里的金币做成主屏，币面就是进度环</div></div>
+    </div>
+    <div className="board-note"><b>设计逻辑：</b>借 Pentagram 的「一个核心符号贯穿全产品」机制——金币是产品天生的主角。币面刻度环 = 当日进度，金额刻在币面上，点金币即可暂停。设置收进二级页，主屏只留最少信息。<b>form 来自内容：</b>产品叫「今日薪资」、logo 就是金币，主屏理应是一枚会涨钱的金币。</div>
+    <div className="phones">
+      <div className="phone-item"><div className="phone-label">主屏 · 工作中</div><AppPhone initial="home"/><div className="phone-hint">点金币暂停 · 底部圆点切页</div></div>
+      <div className="phone-item"><div className="phone-label">设置页</div><AppPhone initial="settings"/><div className="phone-hint">金额档位等设置收进这里</div></div>
+      <div className="phone-item"><div className="phone-label">音效页</div><AppPhone initial="sound"/><div className="phone-hint">金币落地 / 拼多多叮咚可切换</div></div>
+    </div>
+  </div>;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<Board/>);
+</script>
+</body>
+</html>

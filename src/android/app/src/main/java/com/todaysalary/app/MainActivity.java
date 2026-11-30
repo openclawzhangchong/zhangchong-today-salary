@@ -17,6 +17,7 @@ import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -43,11 +44,12 @@ public class MainActivity extends Activity {
     private boolean ttsReady = false;
     private NotificationManager notifyMgr;
 
-    private TextView amountLabel, rateLabel, statusLabel, clockLabel;
+    private TextView rateLabel;
     private EditText salaryInput, startInput, endInput, intervalInput;
-    private Spinner sfxSpinner;
+    private Spinner sfxSpinner, themeSpinner;
     private Button toggleBtn;
     private CheckBox voiceCheck;
+    private MeterView meterView;
 
     private double dailySalary = 200;
     private int startSec = 8 * 3600, endSec = 18 * 3600;
@@ -58,6 +60,7 @@ public class MainActivity extends Activity {
     private int announced = 0;
     private boolean voiceOn = true;
     private String sfx = "金币落地";
+    private String theme = MeterView.THEME_COIN;
     private String savedDate = "";
     private double rate = 0;
 
@@ -107,6 +110,7 @@ public class MainActivity extends Activity {
             interval = sp.getInt("interval", 10);
             voiceOn = sp.getBoolean("voice", true);
             sfx = sp.getString("sfx", "金币落地");
+            theme = sp.getString("theme", MeterView.THEME_COIN);
             offset = 0;
             paused = false;
             pausedValue = 0;
@@ -119,6 +123,7 @@ public class MainActivity extends Activity {
             interval = sp.getInt("interval", 10);
             voiceOn = sp.getBoolean("voice", true);
             sfx = sp.getString("sfx", "金币落地");
+            theme = sp.getString("theme", MeterView.THEME_COIN);
             offset = sp.getFloat("offset", 0);
             paused = sp.getBoolean("paused", false);
             pausedValue = sp.getFloat("pausedValue", 0);
@@ -136,6 +141,7 @@ public class MainActivity extends Activity {
                 .putInt("interval", interval)
                 .putBoolean("voice", voiceOn)
                 .putString("sfx", sfx)
+                .putString("theme", theme)
                 .putFloat("offset", (float) offset)
                 .putBoolean("paused", paused)
                 .putFloat("pausedValue", (float) pausedValue)
@@ -225,31 +231,19 @@ public class MainActivity extends Activity {
         sub.setPadding(0, 6, 0, 28);
         root.addView(sub);
 
-        amountLabel = new TextView(this);
-        amountLabel.setTextColor(Color.parseColor("#FFD75E"));
-        amountLabel.setTextSize(50);
-        amountLabel.setGravity(Gravity.CENTER);
-        root.addView(amountLabel);
+        // 三套可切换主题的主屏仪表盘
+        meterView = new MeterView(this);
+        meterView.setTheme(theme);
+        meterView.setOnTap(() -> toggle());
+        root.addView(meterView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 560));
 
         rateLabel = new TextView(this);
         rateLabel.setTextColor(Color.parseColor("#8FA6C4"));
         rateLabel.setTextSize(13);
         rateLabel.setGravity(Gravity.CENTER);
+        rateLabel.setPadding(0, 0, 0, 20);
         root.addView(rateLabel);
-
-        statusLabel = new TextView(this);
-        statusLabel.setTextColor(Color.parseColor("#5DCAA5"));
-        statusLabel.setTextSize(14);
-        statusLabel.setGravity(Gravity.CENTER);
-        statusLabel.setPadding(0, 14, 0, 14);
-        root.addView(statusLabel);
-
-        clockLabel = new TextView(this);
-        clockLabel.setTextColor(Color.parseColor("#8FA6C4"));
-        clockLabel.setTextSize(12);
-        clockLabel.setGravity(Gravity.CENTER);
-        clockLabel.setPadding(0, 0, 0, 24);
-        root.addView(clockLabel);
 
         salaryInput = new EditText(this);
         salaryInput.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
@@ -284,6 +278,36 @@ public class MainActivity extends Activity {
         sfxRow.addView(sfxSpinner, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         root.addView(sfxRow);
+
+        LinearLayout themeRow = new LinearLayout(this);
+        themeRow.setOrientation(LinearLayout.HORIZONTAL);
+        themeRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView themeLabel = new TextView(this);
+        themeLabel.setText("界面主题");
+        themeLabel.setTextColor(Color.parseColor("#C9D6E8"));
+        themeLabel.setTextSize(14);
+        themeLabel.setMinWidth(200);
+        themeRow.addView(themeLabel);
+        themeSpinner = new Spinner(this);
+        ArrayAdapter<String> themeAdapter = new ArrayAdapter<>(this,
+                android.R.layout.simple_spinner_item,
+                new String[]{MeterView.THEME_COIN, MeterView.THEME_MINI, MeterView.THEME_GAUGE});
+        themeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        themeSpinner.setAdapter(themeAdapter);
+        themeRow.addView(themeSpinner, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        root.addView(themeRow);
+        themeSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view, int pos, long id) {
+                String selected = (String) themeSpinner.getSelectedItem();
+                if (!selected.equals(theme)) {
+                    theme = selected;
+                    if (meterView != null) meterView.setTheme(theme);
+                    saveState();
+                }
+            }
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
 
         TextView hint = new TextView(this);
         hint.setText("间隔示例 5/10/20/50，填 0 关闭播报");
@@ -336,9 +360,12 @@ public class MainActivity extends Activity {
         voiceCheck.setChecked(voiceOn);
         root.addView(voiceCheck);
 
-        // 恢复音效选择
+        // 恢复音效与主题选择
         if ("拼多多叮咚".equals(sfx)) sfxSpinner.setSelection(1);
         else sfxSpinner.setSelection(0);
+        if (MeterView.THEME_MINI.equals(theme)) themeSpinner.setSelection(1);
+        else if (MeterView.THEME_GAUGE.equals(theme)) themeSpinner.setSelection(2);
+        else themeSpinner.setSelection(0);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Color.parseColor("#16233A"));
@@ -415,14 +442,18 @@ public class MainActivity extends Activity {
                 interval = sp.getInt("interval", 10);
                 voiceOn = sp.getBoolean("voice", true);
                 sfx = sp.getString("sfx", "金币落地");
+                theme = sp.getString("theme", MeterView.THEME_COIN);
                 offset = 0; paused = false; pausedValue = 0; announced = 0;
                 savedDate = todayStr();
                 rate = calcRate();
+                if (meterView != null) meterView.setTheme(theme);
                 salaryInput.setText(String.valueOf((int) dailySalary));
                 startInput.setText(fmtTime(startSec));
                 endInput.setText(fmtTime(endSec));
                 intervalInput.setText(String.valueOf(interval));
                 sfxSpinner.setSelection("拼多多叮咚".equals(sfx) ? 1 : 0);
+                themeSpinner.setSelection(MeterView.THEME_MINI.equals(theme) ? 1 :
+                        MeterView.THEME_GAUGE.equals(theme) ? 2 : 0);
             }
             if (!paused && interval > 0) {
                 int level = (int) (currentEarned() / interval);
@@ -458,18 +489,16 @@ public class MainActivity extends Activity {
     }
 
     private void refreshUi() {
-        amountLabel.setText(String.format(Locale.getDefault(), "¥ %,1.2f", currentEarned()));
+        long[] wt = workSeconds();
+        double prog = wt[1] > 0 ? (double) wt[0] / wt[1] : 0;
+        if (meterView != null) {
+            meterView.setState(currentEarned(), prog, paused,
+                    fmtTime(startSec), fmtTime(endSec));
+        }
         rateLabel.setText(String.format(Locale.getDefault(),
                 "每秒 ¥%.4f   ·   每分钟 ¥%.2f", rate, rate * 60));
-        statusLabel.setText(paused ? "已暂停 · 金额冻结" : "计时中 · 跟随时钟");
         toggleBtn.setText(paused ? "继续计时" : "暂停计时");
         toggleBtn.setBackgroundColor(Color.parseColor(paused ? "#5DCAA5" : "#FFD75E"));
-        long[] wt = workSeconds();
-        int pct = wt[1] > 0 ? (int) (wt[0] * 100 / wt[1]) : 0;
-        long remain = Math.max(0, wt[1] - wt[0]);
-        clockLabel.setText(String.format(Locale.getDefault(),
-                "%s — %s   ·   已过 %d%%   ·   剩余约 %d小时%02d分",
-                fmtTime(startSec), fmtTime(endSec), pct, remain / 3600, (remain % 3600) / 60));
     }
 
     private void createChannel() {
