@@ -10,6 +10,14 @@
 
 ---
 
+## 界面预览
+
+![Windows 界面](output/screenshots/app-windows.png)
+
+> 图示：日薪 200 元，08:00–19:00，17:47 时显示 ¥177.89，进度条已过 88%，到账音效选的是"金币落地"。Android 版界面与功能一致。
+
+---
+
 ## 功能特性
 
 - **真实时钟计薪**：打开软件即按当前时间自动折算应得薪资，不从零开始。例如日薪 200 元、08:00–17:30（9.5 小时），16:35 打开会直接显示约 ¥180.70。
@@ -70,7 +78,8 @@
 ├── output/                      打包产物（可直接使用的安装包）
 │   ├── windows/今日薪资.exe      Windows 单文件程序
 │   ├── android/今日薪资.apk      Android 安装包
-│   └── logo/                    图标（ico + 各密度 png）
+│   ├── logo/                    图标（ico + 各密度 png）
+│   └── screenshots/             软件界面截图
 └── src/                         源码
     ├── today_salary.py           Windows 版主程序（Python + Tkinter）
     ├── make_logo.py             图标生成脚本（Pillow）
