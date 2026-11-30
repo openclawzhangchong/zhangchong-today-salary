@@ -1,0 +1,22 @@
+# WorkBuddy 会话内部数据（非项目源码）
+.workbuddy/
+
+# Python 构建中间产物
+src/build/
+src/dist/
+src/__pycache__/
+__pycache__/
+*.pyc
+
+# PyInstaller 自动生成的 spec（构建时会自动重新生成）
+src/*.spec
+
+# Android 构建中间产物与签名密钥（含 debug.keystore，勿上传）
+src/android/build/
+src/android/test/
+*.class
+
+# 系统文件
+Thumbs.db
+.DS_Store
+desktop.ini
