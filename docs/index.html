@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今日薪资 · 把上班时间换成看得见的钱</title>
+<meta name="description" content="今日薪资 - 按真实时钟自动计算当日工资的实时计薪工具，支持 Windows 和 Android，金币落地到账音效。">
+<style>
+  :root{
+    --bg:#0f1a2e; --bg2:#16233a; --card:#1e2f49; --gold:#ffd75e;
+    --gold2:#f5c518; --text:#e8eef7; --muted:#8fa6c4; --dim:#526a8a;
+    --green:#5dcaa5; --line:#2a3d5a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:"Microsoft YaHei UI","PingFang SC","Hiragino Sans GB",sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.7;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:960px;margin:0 auto;padding:0 24px}
+  a{text-decoration:none;color:inherit}
+
+  header{
+    text-align:center;padding:72px 24px 48px;
+    background:radial-gradient(ellipse at 50% 0%,#1c3050 0%,var(--bg) 70%);
+    border-bottom:1px solid var(--line);
+  }
+  .logo{width:120px;height:120px;margin:0 auto 20px;display:block}
+  h1{font-size:52px;color:var(--gold);font-weight:700;letter-spacing:2px}
+  .tagline{font-size:18px;color:var(--muted);margin-top:10px}
+  .badges{margin-top:24px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .badge{
+    background:var(--card);border:1px solid var(--line);color:var(--muted);
+    padding:6px 16px;border-radius:20px;font-size:13px;
+  }
+  .cta{margin-top:32px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn{
+    display:inline-block;padding:14px 32px;border-radius:10px;font-size:16px;
+    font-weight:600;transition:transform .15s,background .15s;
+  }
+  .btn:hover{transform:translateY(-2px)}
+  .btn-gold{background:var(--gold);color:#1a2b45}
+  .btn-gold:hover{background:var(--gold2)}
+  .btn-ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
+  .btn-ghost:hover{background:#2a3d5a}
+
+  section{padding:64px 24px}
+  section:nth-child(even){background:var(--bg2)}
+  h2{font-size:30px;color:var(--gold);text-align:center;margin-bottom:12px}
+  .sec-sub{text-align:center;color:var(--muted);margin-bottom:40px;font-size:15px}
+
+  .shot{
+    display:block;max-width:400px;margin:0 auto;width:100%;
+    border:1px solid var(--line);border-radius:14px;
+    box-shadow:0 20px 50px rgba(0,0,0,.35);
+  }
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px;margin-top:8px}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:24px;transition:border-color .15s,transform .15s;
+  }
+  .card:hover{border-color:var(--gold);transform:translateY(-3px)}
+  .icon{font-size:28px;margin-bottom:12px}
+  .card h3{font-size:18px;color:var(--gold);margin-bottom:8px}
+  .card p{color:var(--muted);font-size:14px}
+
+  .formula{
+    background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);
+    border-radius:10px;padding:24px;text-align:center;margin-top:8px;
+  }
+  .formula code{color:var(--gold);font-size:17px;font-family:Consolas,monospace}
+  .formula p{color:var(--muted);margin-top:12px;font-size:14px}
+
+  .steps{counter-reset:step;max-width:640px;margin:0 auto}
+  .step{
+    position:relative;padding:16px 0 16px 60px;border-bottom:1px solid var(--line);
+  }
+  .step::before{
+    counter-increment:step;content:counter(step);
+    position:absolute;left:0;top:16px;width:38px;height:38px;
+    background:var(--gold);color:#1a2b45;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-weight:700;
+  }
+  .step h4{font-size:16px;color:var(--text);margin-bottom:4px}
+  .step p{color:var(--muted);font-size:14px}
+
+  footer{
+    text-align:center;padding:40px 24px;color:var(--dim);font-size:13px;
+    border-top:1px solid var(--line);
+  }
+  footer a{color:var(--muted);text-decoration:underline}
+  .heart{color:var(--gold)}
+</style>
+</head>
+<body>
+
+<header>
+  <img class="logo" src="../output/logo/logo_512.png" alt="今日薪资 logo">
+  <h1>今日薪资</h1>
+  <p class="tagline">把上班时间，换成看得见的钱</p>
+  <div class="badges">
+    <span class="badge">Windows + Android 双端</span>
+    <span class="badge">真实时钟计薪</span>
+    <span class="badge">金币到账音效</span>
+    <span class="badge">v1.2</span>
+  </div>
+  <div class="cta">
+    <a class="btn btn-gold" href="https://github.com/openclawzhangchong/zhangchong-today-salary/releases/latest">下载安装包</a>
+    <a class="btn btn-ghost" href="https://github.com/openclawzhangchong/zhangchong-today-salary">查看源码</a>
+  </div>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>界面一览</h2>
+    <p class="sec-sub">深色主题，金额一眼可见，设置一目了然</p>
+    <img class="shot" src="../output/screenshots/app-windows.png" alt="今日薪资 Windows 界面">
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>它能做什么</h2>
+    <p class="sec-sub">一个"看着钱往上涨"的实时计薪小工具</p>
+    <div class="grid">
+      <div class="card">
+        <div class="icon">⏱</div>
+        <h3>真实时钟计薪</h3>
+        <p>打开软件即按当前时间自动折算应得薪资，不从零开始。日薪 200、08:00–17:30，16:35 打开直接显示约 ¥180.70。</p>
+      </div>
+      <div class="card">
+        <div class="icon">💰</div>
+        <h3>金额秒级跳动</h3>
+        <p>金额按秒实时刷新，进度条同步显示已过比例与剩余时间，直观感受"钱在涨"。</p>
+      </div>
+      <div class="card">
+        <div class="icon">🔔</div>
+        <h3>到账播报</h3>
+        <p>每满设定金额（默认 ¥10）播放音效并语音播报"已赚 X 元"。间隔可自定义，填 0 关闭。</p>
+      </div>
+      <div class="card">
+        <div class="icon">🎵</div>
+        <h3>两种到账音效</h3>
+        <p>金币落地（硬币弹跳的清脆金属声）与拼多多叮咚，随时切换，选完立即试听。</p>
+      </div>
+      <div class="card">
+        <div class="icon">⏸</div>
+        <h3>暂停与重置</h3>
+        <p>摸鱼时暂停，金额冻结；恢复后从冻结值继续，暂停时段不计入。一键重置从当前时刻重新计时。</p>
+      </div>
+      <div class="card">
+        <div class="icon">💾</div>
+        <h3>设置自动保存</h3>
+        <p>日薪、上下班时间、播报间隔、音效、语音开关全部持久化，下次打开自动带出，跨天自动归零。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>计薪规则</h2>
+    <p class="sec-sub">简单透明的算法，心里有数</p>
+    <div class="formula">
+      <code>当前金额 = 日薪 ÷ 工作时长 × 已工作秒数</code>
+      <p>上班前为 0 · 到达下班时间结算为满额日薪 · 夜班自动按跨天处理</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>三步开始用</h2>
+    <p class="sec-sub">零门槛，填完即用</p>
+    <div class="steps">
+      <div class="step"><h4>下载安装</h4><p>Windows 下载 exe 双击即用；Android 下载 apk 直接安装。</p></div>
+      <div class="step"><h4>填写设置</h4><p>填入日薪、上下班时间，选择播报间隔和到账音效。</p></div>
+      <div class="step"><h4>看着钱涨</h4><p>金额立即按当前时间自动计算，无需点"开始"，坐等叮咚到账。</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>用 <span class="heart">♥</span> 做的一个小工具 · 音效为程序合成，非官方素材 · 个人学习娱乐用途</p>
+  <p style="margin-top:8px"><a href="https://github.com/openclawzhangchong/zhangchong-today-salary">GitHub 仓库</a> · <a href="https://github.com/openclawzhangchong/zhangchong-today-salary/releases">所有版本</a></p>
+</footer>
+
+</body>
+</html>
