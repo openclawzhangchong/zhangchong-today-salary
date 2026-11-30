@@ -71,27 +71,48 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         sp = getSharedPreferences(PREF, MODE_PRIVATE);
-        loadState();
-        rate = calcRate();
-        // 对齐播报档位，避免打开就补播
-        announced = (int) (currentEarned() / Math.max(1, interval));
-        saveState();
-        buildUi();
-        tts = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS) {
-                int r = tts.setLanguage(Locale.CHINA);
-                ttsReady = r != TextToSpeech.LANG_MISSING_DATA
-                        && r != TextToSpeech.LANG_NOT_SUPPORTED;
-            }
-        });
-        createChannel();
-        notifyMgr = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7);
+        try {
+            loadState();
+            rate = calcRate();
+            // 对齐播报档位，避免打开就补播
+            announced = (int) (currentEarned() / Math.max(1, interval));
+            saveState();
+            buildUi();
+        } catch (Throwable t) {
+            // 启动兜底：任何异常都不闪退，显示错误便于定位
+            showFallback(t);
+            return;
         }
+        try {
+            tts = new TextToSpeech(this, status -> {
+                if (status == TextToSpeech.SUCCESS) {
+                    int r = tts.setLanguage(Locale.CHINA);
+                    ttsReady = r != TextToSpeech.LANG_MISSING_DATA
+                            && r != TextToSpeech.LANG_NOT_SUPPORTED;
+                }
+            });
+            createChannel();
+            notifyMgr = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7);
+            }
+        } catch (Throwable ignored) {}
         handler.postDelayed(tickRunnable, 200);
+    }
+
+    /** 启动失败时的降级界面：显示错误原因，绝不闪退 */
+    private void showFallback(Throwable t) {
+        TextView tv = new TextView(this);
+        String msg = t == null ? "未知错误" : t.toString();
+        tv.setText("今日薪资启动遇到问题（不会闪退了）\n\n" + msg
+                + "\n\n请把这段文字截图发给开发者，谢谢！");
+        tv.setTextColor(Color.WHITE);
+        tv.setTextSize(15);
+        tv.setPadding(48, 120, 48, 48);
+        tv.setBackgroundColor(Color.parseColor("#16233A"));
+        setContentView(tv);
     }
 
     private String todayStr() {
@@ -435,6 +456,15 @@ public class MainActivity extends Activity {
     private final Runnable tickRunnable = new Runnable() {
         @Override
         public void run() {
+            try {
+                tickBody();
+            } catch (Throwable ignored) {
+                // 单次刷新异常不能让 App 闪退，下一轮继续
+            }
+            handler.postDelayed(this, 200);
+        }
+
+        private void tickBody() {
             if (!savedDate.equals(todayStr())) {
                 dailySalary = sp.getFloat("salary", 200);
                 startSec = sp.getInt("start", 8 * 3600);
@@ -465,7 +495,6 @@ public class MainActivity extends Activity {
             }
             refreshUi();
             saveState();
-            handler.postDelayed(this, 200);
         }
     };
 

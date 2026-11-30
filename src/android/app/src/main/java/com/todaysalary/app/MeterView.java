@@ -60,9 +60,19 @@ public class MeterView extends View {
         super.onDraw(c);
         int w = getWidth(), h = getHeight();
         if (w == 0 || h == 0) return;
-        if (THEME_MINI.equals(theme)) drawMini(c, w, h);
-        else if (THEME_GAUGE.equals(theme)) drawGauge(c, w, h);
-        else drawCoin(c, w, h);
+        // 保护性兜底：任何绘制异常都不能让 App 闪退，降级为纯文字
+        try {
+            if (THEME_MINI.equals(theme)) drawMini(c, w, h);
+            else if (THEME_GAUGE.equals(theme)) drawGauge(c, w, h);
+            else drawCoin(c, w, h);
+        } catch (Throwable t) {
+            try {
+                p.setShader(null);
+                p.setStyle(Paint.Style.FILL);
+                centerText(c, "今日已到账 " + fmt(amount), w / 2f, h / 2f,
+                        dp(32), Color.parseColor("#FFD75E"));
+            } catch (Throwable ignored) {}
+        }
     }
 
     private void centerText(Canvas c, String text, float x, float y, float size, int color) {
@@ -80,9 +90,9 @@ public class MeterView extends View {
         p.setStyle(Paint.Style.FILL);
         p.setColor(Color.parseColor("#966508"));
         c.drawCircle(cx, cy + 10, r, p);
-        // 币面渐变
-        p.setShader(new RadialGradient(cx - r * .3f, cy - r * .3f, r * .1f,
-                cx, cy, r, new long[]{Color.parseColor("#FFF0B8"), Color.parseColor("#FFD75E"),
+        // 币面渐变（标准 6 参数构造：中心 + 半径 + 颜色数组）
+        p.setShader(new RadialGradient(cx, cy, r,
+                new int[]{Color.parseColor("#FFF0B8"), Color.parseColor("#FFD75E"),
                 Color.parseColor("#D99A12")}, new float[]{0, .55f, 1}, Shader.TileMode.CLAMP));
         c.drawCircle(cx, cy, r, p);
         p.setShader(null);
