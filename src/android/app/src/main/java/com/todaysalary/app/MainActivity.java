@@ -453,7 +453,7 @@ public class MainActivity extends Activity {
     private void announce(int amount) {
         playChime();
         if (voiceOn && ttsReady && tts != null) {
-            tts.speak("已赚 " + amount + " 元", TextToSpeech.QUEUE_FLUSH, null, "salary");
+            tts.speak("已到账 " + amount + " 元", TextToSpeech.QUEUE_FLUSH, null, "salary");
         }
     }
 
@@ -494,7 +494,7 @@ public class MainActivity extends Activity {
         b.setSmallIcon(android.R.drawable.ic_menu_edit)
                 .setContentTitle("今日薪资")
                 .setContentText(String.format(Locale.getDefault(),
-                        "已赚 ¥%,.0f  ·  %s", currentEarned(), paused ? "已暂停" : "计时中"))
+                        "已到账 ¥%,.0f  ·  %s", currentEarned(), paused ? "已暂停" : "计时中"))
                 .setContentIntent(pi)
                 .setOngoing(true);
         return b.build();

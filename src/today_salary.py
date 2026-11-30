@@ -385,7 +385,7 @@ class App:
         def worker():
             play_sfx(SFX_MAP.get(self.cfg.get("sfx"), "coin"))
             if self.cfg.get("voice", True):
-                speak("已赚 %d 元" % max(1, self.cfg["interval"]))
+                speak("已到账 %d 元" % max(1, self.cfg["interval"]))
         threading.Thread(target=worker, daemon=True).start()
 
     # ---------- engine ----------
@@ -415,7 +415,7 @@ class App:
         def worker():
             play_sfx(SFX_MAP.get(self.cfg.get("sfx"), "coin"))
             if self.cfg.get("voice", True):
-                speak("已赚 %d 元" % amount)
+                speak("已到账 %d 元" % amount)
         threading.Thread(target=worker, daemon=True).start()
 
     def refresh_labels(self):
