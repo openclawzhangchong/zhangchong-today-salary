@@ -20,3 +20,4 @@ src/android/test/
 Thumbs.db
 .DS_Store
 desktop.ini
+output/android/*.idsig
