@@ -108,18 +108,18 @@ public class MeterView extends View {
         p.setColor(Color.parseColor("#7A5200"));
         RectF arc = new RectF(cx - r * .80f, cy - r * .80f, cx + r * .80f, cy + r * .80f);
         c.drawArc(arc, -90, (float) (360 * progress), false, p);
-        // 文字
+        // 文字（字号固定 dp，避免大屏上溢出重叠）
         p.setStyle(Paint.Style.FILL);
-        centerText(c, "今日已到账", cx, cy - r * .28f, dp(13), Color.parseColor("#7A5200"));
-        centerText(c, fmt(amount), cx, cy + r * .12f, dp(Math.min(42, (int)(r * .36f))), Color.parseColor("#5C3D00"));
-        centerText(c, start + " → " + end, cx, cy + r * .42f, dp(12), Color.parseColor("#8A5E06"));
+        centerText(c, "今日已到账", cx, cy - r * .38f, dp(14), Color.parseColor("#6B4700"));
+        centerText(c, fmt(amount), cx, cy + r * .10f, dp(38), Color.parseColor("#4A3000"));
+        centerText(c, start + " → " + end, cx, cy + r * .45f, dp(13), Color.parseColor("#6B4700"));
     }
 
     // ---------- 主题二：极简数字 ----------
     private void drawMini(Canvas c, int w, int h) {
         float cx = w / 2f, cy = h / 2f - 30;
-        centerText(c, "今 日 已 到 账", cx, cy - 60, dp(12), Color.parseColor("#6B7F9E"));
-        centerText(c, fmt(amount), cx, cy + 30, dp(Math.min(66, (int)(w * .15f))), Color.parseColor("#FFD75E"));
+        centerText(c, "今 日 已 到 账", cx, cy - 100, dp(13), Color.parseColor("#8FA6C4"));
+        centerText(c, fmt(amount), cx, cy + 20, dp(Math.min(60, (int)(w * .14f))), Color.parseColor("#FFD75E"));
         // 细进度线
         float lineW = w * .78f, x0 = cx - lineW / 2, y = cy + 90;
         p.setStyle(Paint.Style.FILL);
@@ -166,8 +166,8 @@ public class MeterView extends View {
         p.setStyle(Paint.Style.FILL);
         c.drawCircle(cx, cy, dp(5), gold);
         // 文字
-        centerText(c, "今日已到账", cx, cy - r * .40f, dp(12), Color.parseColor("#6B7F9E"));
-        centerText(c, fmt(amount), cx, cy + r * .38f, dp(Math.min(34, (int)(r * .30f))), Color.parseColor("#FFD75E"));
+        centerText(c, "今日已到账", cx, cy - r * .45f, dp(13), Color.parseColor("#8FA6C4"));
+        centerText(c, fmt(amount), cx, cy + r * .40f, dp(30), Color.parseColor("#FFD75E"));
         centerText(c, Math.round(progress * 100) + "% · " + start + " → " + end, cx, cy + r * 1.12f, dp(12), Color.parseColor("#8FA6C4"));
     }
 

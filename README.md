@@ -26,7 +26,13 @@ Android 版提供三套风格完全不同的主屏，在设置里「界面主题
 | **极简数字** | 纯黑底 + 巨大金额 + 一条细进度线 | 最克制、最像高级工具 |
 | **仪表盘** | 精细刻度环 + 指针，金额嵌中央 | 专业工具感最强 |
 
-三套主题共用同一套计薪逻辑，切换不影响当前金额。完整设计稿见 `design-demos/`（`dir-1/2/3.html` 是可交互原型，`spec.md` / `directions.md` 记录设计过程）。
+三套主题共用同一套计薪逻辑，切换不影响当前金额。真机实拍：
+
+| 金币主角 | 极简数字 | 仪表盘 |
+|---|---|---|
+| ![金币主题](output/screenshots/android-theme-coin.png) | ![极简主题](output/screenshots/android-theme-mini.png) | ![仪表盘主题](output/screenshots/android-theme-gauge.png) |
+
+完整设计稿见 `design-demos/`（`dir-1/2/3.html` 是可交互原型，`spec.md` / `directions.md` 记录设计过程）。
 
 ---
 

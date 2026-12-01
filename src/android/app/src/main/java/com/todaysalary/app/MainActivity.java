@@ -332,10 +332,10 @@ public class MainActivity extends Activity {
 
         TextView hint = new TextView(this);
         hint.setText("间隔示例 5/10/20/50，填 0 关闭播报");
-        hint.setTextColor(Color.parseColor("#526A8A"));
-        hint.setTextSize(11);
+        hint.setTextColor(Color.parseColor("#7A93B5"));
+        hint.setTextSize(12);
         hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, 4, 0, 12);
+        hint.setPadding(0, 10, 0, 20);
         root.addView(hint);
 
         Button applyBtn = new Button(this);

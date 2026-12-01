@@ -72,6 +72,10 @@
   .formula code{color:var(--gold);font-size:17px;font-family:Consolas,monospace}
   .formula p{color:var(--muted);margin-top:12px;font-size:14px}
 
+  .shot-row{display:flex;gap:20px;justify-content:center;margin-top:36px;flex-wrap:wrap}
+  .shot-row figure{margin:0;text-align:center;flex:1;min-width:220px;max-width:280px}
+  .shot-row img{width:100%;border:1px solid var(--line);border-radius:14px;display:block;box-shadow:0 12px 30px rgba(0,0,0,.25)}
+  .shot-row figcaption{color:var(--gold);font-size:14px;margin-top:10px}
   .steps{counter-reset:step;max-width:640px;margin:0 auto}
   .step{
     position:relative;padding:16px 0 16px 60px;border-bottom:1px solid var(--line);
@@ -179,7 +183,12 @@
         <p>精细刻度环 + 指针，金额嵌在环中央。专业工具感最强，每一格刻度都是一分钟的工资。</p>
       </div>
     </div>
-    <p style="text-align:center;color:var(--muted);font-size:14px;margin-top:24px">三套主题共用同一套计薪逻辑 · 切换不影响当前金额 · 选择自动保存</p>
+    <div class="shot-row">
+      <figure><img src="images/android-theme-coin.png" alt="金币主题真机截图"><figcaption>金币主角</figcaption></figure>
+      <figure><img src="images/android-theme-mini.png" alt="极简主题真机截图"><figcaption>极简数字</figcaption></figure>
+      <figure><img src="images/android-theme-gauge.png" alt="仪表盘主题真机截图"><figcaption>仪表盘</figcaption></figure>
+    </div>
+    <p style="text-align:center;color:var(--muted);font-size:14px;margin-top:24px">以上为安卓真机实拍 · 三套主题共用计薪逻辑 · 切换不影响金额 · 选择自动保存</p>
   </div>
 </section>
 
