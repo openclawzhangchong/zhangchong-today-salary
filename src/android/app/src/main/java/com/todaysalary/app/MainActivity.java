@@ -1,6 +1,7 @@
 package com.todaysalary.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -211,7 +212,18 @@ public class MainActivity extends Activity {
 
     private int parseTime(String s) {
         try {
-            String[] p = s.trim().split(":");
+            // 容错：全角冒号、空格、中文冒号都_normalize 成半角
+            String norm = s.trim()
+                    .replace("：", ":")
+                    .replace("﹕", ":")
+                    .replace(" ", "")
+                    .replace("　", "");
+            String[] p = norm.split(":");
+            if (p.length == 1 && p[0].length() == 4) {  // 支持 1900 这种无冒号输入
+                int h = Integer.parseInt(p[0].substring(0, 2)), m = Integer.parseInt(p[0].substring(2));
+                if (h >= 0 && h <= 23 && m >= 0 && m <= 59) return h * 3600 + m * 60;
+            }
+            if (p.length < 2) return -1;
             int h = Integer.parseInt(p[0]), m = Integer.parseInt(p[1]);
             if (h >= 0 && h <= 23 && m >= 0 && m <= 59) return h * 3600 + m * 60;
         } catch (Exception ignored) {}
@@ -239,7 +251,6 @@ public class MainActivity extends Activity {
 
     private android.widget.FrameLayout drawerRoot;
     private View drawerPanel;
-    private android.widget.ScrollView drawerScroll;
     private LinearLayout moodLayer;
 
     private void buildUi() {
@@ -280,7 +291,7 @@ public class MainActivity extends Activity {
         gearView.setTextColor(Color.parseColor("#FFD75E"));
         gearView.setGravity(Gravity.CENTER);
         gearView.setPadding(20, 8, 8, 8);
-        gearView.setOnClickListener(v -> toggleDrawer());
+        gearView.setOnClickListener(v -> openSettings());
         topBar.addView(gearView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
@@ -342,18 +353,6 @@ public class MainActivity extends Activity {
 
         drawerRoot.addView(home);
 
-        // ---------- 设置抽屉：叠加在主页上，默认隐藏 ----------
-        drawerScroll = new ScrollView(this);
-        drawerPanel = buildDrawer();
-        drawerScroll.addView(drawerPanel);
-        android.widget.FrameLayout.LayoutParams dl = new android.widget.FrameLayout.LayoutParams(
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
-                android.widget.FrameLayout.LayoutParams.MATCH_PARENT);
-        drawerScroll.setVisibility(View.GONE);
-        drawerScroll.setBackgroundColor(Color.parseColor("#16233A"));
-        drawerScroll.setId(0x7F030001);
-        drawerRoot.addView(drawerScroll, dl);
-
         setContentView(drawerRoot);
         applyThemeColors();
         refreshUi();
@@ -407,11 +406,27 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void toggleDrawer() {
-        if (drawerScroll == null) return;
-        boolean open = drawerScroll.getVisibility() == View.GONE;
-        drawerScroll.setVisibility(open ? View.VISIBLE : View.GONE);
-        if (moodLayer != null) moodLayer.setVisibility(open ? View.GONE : View.VISIBLE);
+    /** 主页齿轮点击：弹出模态框设置，保存即生效、关闭可靠 */
+    private AlertDialog settingsDialog;
+    private void openSettings() {
+        if (isFinishing()) return;
+        // 每次打开都用最新内存值重建表单，保证显示与当前状态一致
+        drawerPanel = buildDrawer();
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setBackgroundColor(Color.parseColor("#16233A"));
+        sv.addView(drawerPanel);
+        AlertDialog.Builder b = new AlertDialog.Builder(this);
+        b.setTitle("设置");
+        b.setView(sv);
+        b.setPositiveButton("保存并关闭", (d, w) -> {
+            applySettings();
+            d.dismiss();
+        });
+        b.setNegativeButton("取消", (d, w) -> d.dismiss());
+        settingsDialog = b.create();
+        settingsDialog.setOnCancelListener(d -> settingsDialog = null);
+        settingsDialog.setOnDismissListener(d -> settingsDialog = null);
+        settingsDialog.show();
     }
 
     private View buildDrawer() {
@@ -421,19 +436,11 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.parseColor("#16233A"));
         root.setPadding(pad, 48, pad, 36);
 
-        TextView dTitle = new TextView(this);
-        dTitle.setText("设置  ‹");
-        dTitle.setTextColor(Color.parseColor("#FFD75E"));
-        dTitle.setTextSize(22);
-        dTitle.setTypeface(null, android.graphics.Typeface.BOLD);
-        dTitle.setOnClickListener(v -> toggleDrawer());
-        root.addView(dTitle);
-
         TextView dSub = new TextView(this);
-        dSub.setText("点右上角「设置 ‹」返回主页");
+        dSub.setText("改完点「保存并关闭」，金额按新时间段立即重算");
         dSub.setTextColor(Color.parseColor("#8FA6C4"));
         dSub.setTextSize(12);
-        dSub.setPadding(0, 4, 0, 24);
+        dSub.setPadding(0, 4, 0, 20);
         root.addView(dSub);
 
         rateLabel = new TextView(this);
@@ -520,7 +527,10 @@ public class MainActivity extends Activity {
         applyBtn.setText("应用设置");
         applyBtn.setBackgroundColor(Color.parseColor("#2A3D5A"));
         applyBtn.setTextColor(Color.WHITE);
-        applyBtn.setOnClickListener(v -> applySettings());
+        applyBtn.setOnClickListener(v -> {
+            applySettings();
+            if (settingsDialog != null) settingsDialog.dismiss();
+        });
         root.addView(applyBtn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
@@ -528,7 +538,10 @@ public class MainActivity extends Activity {
         toggleBtn = new Button(this);
         toggleBtn.setTextColor(Color.parseColor("#1A2B45"));
         toggleBtn.setTextSize(16);
-        toggleBtn.setOnClickListener(v -> toggle());
+        toggleBtn.setOnClickListener(v -> {
+            toggle();
+            if (settingsDialog != null) settingsDialog.dismiss();
+        });
         root.addView(toggleBtn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 130));
 

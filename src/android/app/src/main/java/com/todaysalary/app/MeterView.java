@@ -158,9 +158,9 @@ public class MeterView extends View {
                 -90, (float) Math.max(6, 360 * progress), false, p);
         p.setStrokeCap(Paint.Cap.BUTT);
 
-        txt(c, "今日已到账", cx, cy - dp(78), 15, A_MUTED);
-        bigAmount(c, money(amount), cx, cy + dp(30), w - dp(72), Paint.Align.CENTER, A_GOLD);
-        txt(c, start + " → " + end, cx, cy + dp(72), 13, A_MUTED);
+        txt(c, "今日已到账", cx, cy - dp(112), 15, A_MUTED);
+        bigAmount(c, money(amount), cx, cy + dp(42), w - dp(72), Paint.Align.CENTER, A_GOLD);
+        txt(c, start + " → " + end, cx, cy + dp(84), 13, A_MUTED);
 
         float gap = dp(18);
         float cardTop = cy + ringR + dp(34);
@@ -190,9 +190,9 @@ public class MeterView extends View {
         float m = dp(18);
         float cardTop = dp(24), cardH = Math.min(h * 0.36f, dp(340));
         roundRect(c, m, cardTop, w - m, cardTop + cardH, dp(22), B_CARD);
-        txtLeft(c, "今日已到账", m + dp(20), cardTop + dp(44), 15, B_MUTED, false);
-        bigAmount(c, money(amount), m + dp(16), cardTop + dp(132), w - 2 * m - dp(32), Paint.Align.LEFT, B_ORANGE);
-        txtLeft(c, start + " → " + end, m + dp(20), cardTop + dp(170), 12, B_MUTED, false);
+        txtLeft(c, "今日已到账", m + dp(20), cardTop + dp(40), 15, B_MUTED, false);
+        bigAmount(c, money(amount), m + dp(16), cardTop + dp(148), w - 2 * m - dp(32), Paint.Align.LEFT, B_ORANGE);
+        txtLeft(c, start + " → " + end, m + dp(20), cardTop + dp(188), 12, B_MUTED, false);
         float barY = cardTop + cardH - dp(44);
         roundRect(c, m + dp(20), barY, w - m - dp(20), barY + dp(10), dp(5), Color.parseColor("#EFE6D6"));
         float pw = (w - 2 * m - dp(40)) * (float) Math.max(0.02, progress);
@@ -218,10 +218,10 @@ public class MeterView extends View {
         p.setStyle(Paint.Style.FILL); c.drawRect(0, 0, w, h, p); p.setShader(null);
 
         float m = dp(18);
-        txtLeft(c, "今日已到账", m, dp(44), 15, C_MUTED, false);
-        // 超大金额占满整行，成为绝对主体
-        bigAmount(c, money(amount), m - dp(2), dp(140), w - 2 * m, Paint.Align.LEFT, C_CYAN);
-        txtLeft(c, start + " → " + end, m, dp(176), 12, C_MUTED, false);
+        txtLeft(c, "今日已到账", m, dp(40), 15, C_MUTED, false);
+        // 超大金额占满整行，成为绝对主体；baseline 下移避免压住标签
+        bigAmount(c, money(amount), m - dp(2), dp(148), w - 2 * m, Paint.Align.LEFT, C_CYAN);
+        txtLeft(c, start + " → " + end, m, dp(184), 12, C_MUTED, false);
 
         // 双环移到金额下方一行，居中排布；半径 dp(32)、间距 dp(80) > 直径 dp(64)，不重叠
         float r = dp(32), cy = dp(264), mid = w / 2f;
