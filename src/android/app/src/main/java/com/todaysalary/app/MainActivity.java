@@ -51,6 +51,8 @@ public class MainActivity extends Activity {
     private CheckBox voiceCheck;
     private MeterView meterView;
     private TextView titleView, gearView, mood1View, mood2View;
+    private TextView[] themeChips = new TextView[3];
+    private LinearLayout topBar, chipBar;
 
     private double dailySalary = 200;
     private int startSec = 8 * 3600, endSec = 18 * 3600;
@@ -67,6 +69,10 @@ public class MainActivity extends Activity {
 
     private static final int NOTIFY_ID = 1001;
     private static final String CHANNEL_ID = "salary_channel";
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -233,6 +239,7 @@ public class MainActivity extends Activity {
 
     private android.widget.FrameLayout drawerRoot;
     private View drawerPanel;
+    private android.widget.ScrollView drawerScroll;
     private LinearLayout moodLayer;
 
     private void buildUi() {
@@ -251,10 +258,16 @@ public class MainActivity extends Activity {
         home.setBackgroundColor(Color.parseColor("#0B0C0E"));
 
         // 顶部标题栏 + 设置齿轮
-        LinearLayout topBar = new LinearLayout(this);
+        topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(44, 44, 44, 0);
+        // 状态栏高度：避免标题被刘海/状态栏遮挡
+        int statusBarH = 0;
+        try {
+            int resId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+            if (resId > 0) statusBarH = getResources().getDimensionPixelSize(resId);
+        } catch (Throwable ignored) {}
+        topBar.setPadding(44, statusBarH + dp(16), 44, 0);
         titleView = new TextView(this);
         titleView.setText("今日薪资");
         titleView.setTextColor(Color.parseColor("#FFD75E"));
@@ -275,6 +288,28 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         home.addView(topBar);
+
+        // 主题快捷切换：三个图标点击即换，当前主题高亮
+        chipBar = new LinearLayout(this);
+        chipBar.setOrientation(LinearLayout.HORIZONTAL);
+        chipBar.setGravity(Gravity.CENTER);
+        chipBar.setPadding(0, dp(8), 0, dp(4));
+        String[] chipLabels = {"● 黑金", "● 奶油", "● 流光"};
+        final String[] chipThemes = {MeterView.THEME_OBSIDIAN, MeterView.THEME_CREAM, MeterView.THEME_GLOW};
+        for (int i = 0; i < 3; i++) {
+            TextView chip = new TextView(this);
+            chip.setText(chipLabels[i]);
+            chip.setTextSize(13);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(16), dp(8), dp(16), dp(8));
+            chip.setOnClickListener(v -> switchTheme(chipThemes[(int) v.getTag()]));
+            chip.setTag(i);
+            themeChips[i] = chip;
+            chipBar.addView(chip, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
+        home.addView(chipBar);
 
         // 主视觉：三套主题仪表盘，占满剩余空间
         meterView = new MeterView(this);
@@ -308,7 +343,7 @@ public class MainActivity extends Activity {
         drawerRoot.addView(home);
 
         // ---------- 设置抽屉：叠加在主页上，默认隐藏 ----------
-        ScrollView drawerScroll = new ScrollView(this);
+        drawerScroll = new ScrollView(this);
         drawerPanel = buildDrawer();
         drawerScroll.addView(drawerPanel);
         android.widget.FrameLayout.LayoutParams dl = new android.widget.FrameLayout.LayoutParams(
@@ -324,20 +359,59 @@ public class MainActivity extends Activity {
         refreshUi();
     }
 
-    /** 标题/齿轮/情绪文案跟着主题配色走 */
+    /** 主页三个主题图标点击即换 */
+    private void switchTheme(String t) {
+        if (t == null || t.equals(theme)) return;
+        theme = t;
+        if (meterView != null) meterView.setTheme(theme);
+        applyThemeColors();
+        if (themeSpinner != null) {
+            int idx = MeterView.THEME_CREAM.equals(theme) ? 1 : MeterView.THEME_GLOW.equals(theme) ? 2 : 0;
+            themeSpinner.setSelection(idx);
+        }
+        saveState();
+    }
+
+    /** 状态栏图标明暗跟随主题：浅色主题用深色图标 */
+    private void applyStatusBarIcons() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        try {
+            View decor = getWindow().getDecorView();
+            boolean light = MeterView.THEME_CREAM.equals(theme);
+            int flags = decor.getSystemUiVisibility();
+            if (light) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            else flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            decor.setSystemUiVisibility(flags);
+            getWindow().setStatusBarColor(light ? Color.parseColor("#FDF6EA") : Color.parseColor("#0B0C0E"));
+        } catch (Throwable ignored) {}
+    }
+
+    /** 标题/齿轮/情绪文案/主题图标跟着主题配色走 */
     private void applyThemeColors() {
         if (meterView == null) return;
+        applyStatusBarIcons();
+        if (topBar != null) topBar.setBackgroundColor(meterView.titleBgColor());
+        if (chipBar != null) chipBar.setBackgroundColor(meterView.titleBgColor());
         if (titleView != null) titleView.setTextColor(meterView.titleColor());
         if (gearView != null) gearView.setTextColor(meterView.accentColor());
         if (mood1View != null) mood1View.setTextColor(meterView.moodColor());
         if (mood2View != null) mood2View.setTextColor(meterView.accentColor());
+        String[] chipThemes = {MeterView.THEME_OBSIDIAN, MeterView.THEME_CREAM, MeterView.THEME_GLOW};
+        int[] chipColors = {Color.parseColor("#E8C476"), Color.parseColor("#FF7A1A"), Color.parseColor("#6EE7FF")};
+        for (int i = 0; i < themeChips.length && i < 3; i++) {
+            if (themeChips[i] == null) continue;
+            boolean on = chipThemes[i].equals(theme);
+            themeChips[i].setTextColor(chipColors[i]);
+            themeChips[i].setAlpha(on ? 1f : 0.45f);
+            themeChips[i].setTextSize(on ? 15 : 13);
+        }
     }
 
     private void toggleDrawer() {
-        View d = findViewById(0x7F030001);
-        if (d == null) return;
-        d.setVisibility(d.getVisibility() == View.GONE ? View.VISIBLE : View.GONE);
-        if (moodLayer != null) moodLayer.setVisibility(d.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+        if (drawerScroll == null) return;
+        boolean open = drawerScroll.getVisibility() == View.GONE;
+        drawerScroll.setVisibility(open ? View.VISIBLE : View.GONE);
+        if (moodLayer != null) moodLayer.setVisibility(open ? View.GONE : View.VISIBLE);
     }
 
     private View buildDrawer() {

@@ -227,6 +227,20 @@ class App:
         self.gear_view.pack(side="right", padx=(0, 24), pady=12)
         self.gear_view.bind("<Button-1>", lambda e: self.toggle_drawer())
 
+        # 主题快捷切换：三个图标点击即换
+        self.chip_bar = tk.Frame(self.home)
+        self.chip_bar.pack(fill="x")
+        self.theme_chips = []
+        chip_defs = [("● 黑金", windows_meter.THEME_OBSIDIAN, "#E8C476"),
+                     ("● 奶油", windows_meter.THEME_CREAM, "#FF7A1A"),
+                     ("● 流光", windows_meter.THEME_GLOW, "#6EE7FF")]
+        for label, theme_name, color in chip_defs:
+            chip = tk.Label(self.chip_bar, text=label, font=f(13), cursor="hand2")
+            chip.pack(side="left", padx=(60, 0), pady=(2, 4))
+            chip.bind("<Button-1>", lambda e, t=theme_name: self.on_theme_click(t))
+            chip._chip_color = color
+            self.theme_chips.append((chip, theme_name))
+
         self.meter = windows_meter.MeterCanvas(
             self.home, theme=self.cfg.get("theme", "黑金曜石"), on_tap=self.toggle)
         self.meter.pack(fill="both", expand=True)
@@ -319,8 +333,18 @@ class App:
         tk.Label(self.drawer, text="点主屏可暂停/继续 · 设置自动保存 · 跨天自动归零",
                  font=f(10), bg="#16233A", fg="#526A8A").pack(pady=(0, 8))
 
+    def on_theme_click(self, theme_name):
+        """主页三个主题图标点击切换"""
+        if theme_name == self.cfg.get("theme"):
+            return
+        self.cfg["theme"] = theme_name
+        self.theme_var.set(theme_name)
+        self.meter.set_theme(theme_name)
+        self.apply_theme_colors()
+        save_config(self.cfg)
+
     def apply_theme_colors(self):
-        """标题栏、齿轮、情绪文案跟随主题配色"""
+        """标题栏、齿轮、情绪文案、主题图标跟随主题配色"""
         c = self.meter
         top_bg = c.title_bg_color()
         bot_bg = c.bg_color()
@@ -329,6 +353,12 @@ class App:
         self.top_bar.configure(bg=top_bg)
         self.title_view.configure(bg=top_bg, fg=c.title_color())
         self.gear_view.configure(bg=top_bg, fg=c.accent_color())
+        self.chip_bar.configure(bg=top_bg)
+        for chip, theme_name in self.theme_chips:
+            on = theme_name == self.cfg.get("theme")
+            chip.configure(bg=top_bg, fg=chip._chip_color,
+                           font=("Microsoft YaHei UI", 15 if on else 13,
+                                 "bold" if on else "normal"))
         self.mood_bar.configure(bg=bot_bg)
         self.mood1.configure(bg=bot_bg, fg=c.mood_color())
         self.mood2.configure(bg=bot_bg, fg=c.accent_color())

@@ -76,7 +76,8 @@ def _ring(c, cx, cy, rad, width, bg_color, fg_color, prog):
 
 
 def _fmt_money(v):
-    return "¥{:,.2f}".format(v)
+    # 三位小数：每秒跳动也可见，制造"入账不断"的直观感受
+    return "¥{:,.3f}".format(v)
 
 
 def _fmt_money0(v):
@@ -176,6 +177,17 @@ class MeterCanvas(tk.Canvas):
     def _text_left(self, s, x, y, size, color, bold=False):
         self._text(s, x, y, size, color, bold, "w")
 
+    def _big_amount(self, s, x, y, max_w, color, anchor="center"):
+        """超大金额：基准 62px，按可用宽度自适应缩放（Windows 窗口比手机窄）"""
+        import tkinter.font as tkfont
+        size = 62
+        f = tkfont.Font(family=FONT, size=size, weight="bold")
+        tw = f.measure(s)
+        if tw > max_w and tw > 0:
+            size = max(24, int(size * max_w / tw))
+        f.config(size=size)
+        self.create_text(x, y, text=s, font=f, fill=color, anchor=anchor)
+
     # ---- 方案 A · 黑金曜石 ----
     def _draw_obsidian(self, w, h):
         s = self.state
@@ -183,8 +195,8 @@ class MeterCanvas(tk.Canvas):
         ring_r = min(w * 0.34, h * 0.20)
         cy = max(h * 0.28, ring_r + 30)
         _ring(self, cx, cy, ring_r, 9, "#2E3036", A_GOLD, s["progress"])
-        self._text("今日已到账", cx, cy - 24, 13, A_MUTED)
-        self._text(_fmt_money(s["amount"]), cx, cy + 18, 46, A_GOLD, True)
+        self._text("今日已到账", cx, cy - 30, 15, A_MUTED)
+        self._big_amount(_fmt_money(s["amount"]), cx, cy + 22, w - 36, A_GOLD, "center")
         tail = s["start"] + " → " + s["end"]
         if s["paused"]:
             tail += "   ·   已暂停"
@@ -216,8 +228,8 @@ class MeterCanvas(tk.Canvas):
         card_top = 20
         card_h = min(h * 0.33, 280)
         _round_rect(self, m, card_top, w - m, card_top + card_h, 22, B_CARD)
-        self._text_left("今日已到账", m + 20, card_top + 34, 13, B_MUTED)
-        self._text_left(_fmt_money(s["amount"]), m + 18, card_top + 92, 52, B_ORANGE, True)
+        self._text_left("今日已到账", m + 20, card_top + 40, 15, B_MUTED)
+        self._big_amount(_fmt_money(s["amount"]), m + 16, card_top + 100, w - 2 * m - 32, B_ORANGE, "w")
         tail = s["start"] + " → " + s["end"]
         if s["paused"]:
             tail += "   ·   已暂停"
@@ -248,19 +260,19 @@ class MeterCanvas(tk.Canvas):
     def _draw_glow(self, w, h):
         s = self.state
         m = 18
-        self._text_left("今日已到账", m, 40, 13, C_MUTED)
-        self._text_left(_fmt_money(s["amount"]), m - 2, 100, 46, C_CYAN, True)
+        self._text_left("今日已到账", m, 36, 14, C_MUTED)
+        self._big_amount(_fmt_money(s["amount"]), m - 2, 96, w - 2 * m, C_CYAN, "w")
         tail = s["start"] + " → " + s["end"]
         if s["paused"]:
             tail += "   ·   已暂停"
-        self._text_left(tail, m, 128, 12, C_MUTED)
+        self._text_left(tail, m, 132, 12, C_MUTED)
 
-        r, cy = 38, 90
-        cx1, cx2 = w - m - r - 44, w - m - r
+        r, cy = 30, 190
+        cx1, cx2 = w / 2 - 42, w / 2 + 42
         self._draw_ring_label(cx1, cy, r, s["time_progress"], C_CYAN, "工时")
         self._draw_ring_label(cx2, cy, r, s["progress"], C_PURPLE, "收入")
 
-        g_top, g_h, g_gap = 168, 92, 10
+        g_top, g_h, g_gap = 244, 92, 10
         g_w = (w - 2 * m - g_gap) / 2
         rem = s["remain_min"]
         data = [

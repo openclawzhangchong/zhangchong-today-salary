@@ -53,6 +53,7 @@ public class MeterView extends View {
     public int accentColor() { return THEME_CREAM.equals(theme) ? B_ORANGE : THEME_GLOW.equals(theme) ? C_CYAN : A_GOLD; }
     public int titleColor() { return THEME_CREAM.equals(theme) ? B_TEXT : THEME_GLOW.equals(theme) ? C_TEXT : A_TEXT; }
     public int bgColor() { return THEME_CREAM.equals(theme) ? B_BG2 : THEME_GLOW.equals(theme) ? C_BG2 : A_BG2; }
+    public int titleBgColor() { return THEME_CREAM.equals(theme) ? B_BG1 : THEME_GLOW.equals(theme) ? C_BG1 : A_BG1; }
     public int moodColor() { return THEME_CREAM.equals(theme) ? B_ORANGE : THEME_GLOW.equals(theme) ? C_PURPLE : A_GOLD; }
 
     public void setState(double amount, double incomeProgress, double timeProgress,
@@ -78,8 +79,25 @@ public class MeterView extends View {
         return true;
     }
 
-    private String money(double v) { return String.format(java.util.Locale.getDefault(), "¥%,.2f", v); }
+    // 三位小数：每秒跳动也可见，制造"入账不断"的直观感受
+    private String money(double v) { return String.format(java.util.Locale.getDefault(), "¥%,.3f", v); }
     private String money0(double v) { return String.format(java.util.Locale.getDefault(), "¥%,.0f", v); }
+
+    /** 超大金额：基准 152sp，按可用宽度自适应缩放，保证不溢出屏幕 */
+    private void bigAmount(Canvas c, String s, float x, float baseline, float maxW,
+                           Paint.Align align, int color) {
+        float sp = 152f;
+        p.setFakeBoldText(true);
+        p.setShader(null); p.setStyle(Paint.Style.FILL);
+        p.setTextSize(dp(sp));
+        float tw = p.measureText(s);
+        if (tw > maxW && tw > 0) sp = sp * maxW / tw;
+        p.setTextSize(dp(sp));
+        p.setColor(color);
+        p.setTextAlign(align);
+        c.drawText(s, x, baseline, p);
+        p.setFakeBoldText(false);
+    }
 
     @Override
     protected void onDraw(Canvas c) {
@@ -129,9 +147,10 @@ public class MeterView extends View {
         p.setShader(null);
 
         float cx = w / 2f;
-        float ringR = Math.min(w * 0.34f, h * 0.20f);
-        float cy = Math.max(h * 0.28f, ringR + dp(30));
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(9));
+        float ringR = Math.min(w * 0.40f, h * 0.22f);
+        float cy = ringR + dp(50);
+        // 环形进度退为背景装饰，金额压在中央成为绝对主体
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(8));
         p.setColor(Color.parseColor("#2E3036"));
         c.drawCircle(cx, cy, ringR, p);
         p.setColor(A_GOLD); p.setStrokeCap(Paint.Cap.ROUND);
@@ -139,26 +158,28 @@ public class MeterView extends View {
                 -90, (float) Math.max(6, 360 * progress), false, p);
         p.setStrokeCap(Paint.Cap.BUTT);
 
-        txt(c, "今日已到账", cx, cy - dp(18), 13, A_MUTED);
-        txt(c, money(amount), cx, cy + dp(24), 42, A_GOLD, Paint.Align.CENTER, true);
-        txt(c, start + " → " + end, cx, cy + dp(52), 12, A_MUTED);
+        txt(c, "今日已到账", cx, cy - dp(78), 15, A_MUTED);
+        bigAmount(c, money(amount), cx, cy + dp(30), w - dp(72), Paint.Align.CENTER, A_GOLD);
+        txt(c, start + " → " + end, cx, cy + dp(72), 13, A_MUTED);
 
-        float cardTop = cy + ringR + dp(24), cardH = dp(70), gap = dp(18);
+        float gap = dp(18);
+        float cardTop = cy + ringR + dp(34);
+        float cardH = dp(84);
         float cardW = (w - gap * 3) / 2f;
         roundRect(c, gap, cardTop, gap + cardW, cardTop + cardH, dp(14), A_CARD);
         roundRect(c, gap * 2 + cardW, cardTop, w - gap, cardTop + cardH, dp(14), A_CARD);
-        txt(c, "每秒", gap + cardW / 2, cardTop + dp(27), 11, A_MUTED);
-        txt(c, "¥" + String.format("%.4f", ratePerSec), gap + cardW / 2, cardTop + dp(52), 16, A_GOLD, Paint.Align.CENTER, true);
-        txt(c, "每分钟", gap * 2 + cardW + cardW / 2, cardTop + dp(27), 11, A_MUTED);
-        txt(c, "¥" + String.format("%.2f", ratePerMin), gap * 2 + cardW + cardW / 2, cardTop + dp(52), 16, A_GOLD, Paint.Align.CENTER, true);
+        txt(c, "每秒", gap + cardW / 2, cardTop + dp(30), 12, A_MUTED);
+        txt(c, "¥" + String.format("%.4f", ratePerSec), gap + cardW / 2, cardTop + dp(64), 18, A_GOLD, Paint.Align.CENTER, true);
+        txt(c, "每分钟", gap * 2 + cardW + cardW / 2, cardTop + dp(30), 12, A_MUTED);
+        txt(c, "¥" + String.format("%.2f", ratePerMin), gap * 2 + cardW + cardW / 2, cardTop + dp(64), 18, A_GOLD, Paint.Align.CENTER, true);
 
-        float y3 = cardTop + cardH + dp(38);
-        txt(c, workedMin + " 分钟", w / 3f, y3, 15, A_TEXT, Paint.Align.CENTER, true);
-        txt(c, remainMin / 60 + ":" + String.format("%02d", remainMin % 60), w / 2f, y3, 15, A_TEXT, Paint.Align.CENTER, true);
-        txt(c, money0(dailySalary), w * 2f / 3, y3, 15, A_TEXT, Paint.Align.CENTER, true);
-        txt(c, "已工作", w / 3f, y3 + dp(19), 11, A_MUTED);
-        txt(c, "距下班", w / 2f, y3 + dp(19), 11, A_MUTED);
-        txt(c, "日薪", w * 2f / 3, y3 + dp(19), 11, A_MUTED);
+        float y3 = cardTop + cardH + dp(56);
+        txt(c, workedMin + " 分钟", w / 3f, y3, 17, A_TEXT, Paint.Align.CENTER, true);
+        txt(c, remainMin / 60 + ":" + String.format("%02d", remainMin % 60), w / 2f, y3, 17, A_TEXT, Paint.Align.CENTER, true);
+        txt(c, money0(dailySalary), w * 2f / 3, y3, 17, A_TEXT, Paint.Align.CENTER, true);
+        txt(c, "已工作", w / 3f, y3 + dp(24), 12, A_MUTED);
+        txt(c, "距下班", w / 2f, y3 + dp(24), 12, A_MUTED);
+        txt(c, "日薪", w * 2f / 3, y3 + dp(24), 12, A_MUTED);
     }
 
     // ================= 方案 B · 奶油轻享 =================
@@ -167,27 +188,27 @@ public class MeterView extends View {
         p.setStyle(Paint.Style.FILL); c.drawRect(0, 0, w, h, p); p.setShader(null);
 
         float m = dp(18);
-        float cardTop = dp(20), cardH = Math.min(h * 0.33f, dp(280));
+        float cardTop = dp(24), cardH = Math.min(h * 0.36f, dp(340));
         roundRect(c, m, cardTop, w - m, cardTop + cardH, dp(22), B_CARD);
-        txtLeft(c, "今日已到账", m + dp(20), cardTop + dp(34), 13, B_MUTED, false);
-        txtLeft(c, money(amount), m + dp(18), cardTop + dp(92), 48, B_ORANGE, true);
-        txtLeft(c, start + " → " + end, m + dp(20), cardTop + dp(122), 12, B_MUTED, false);
-        float barY = cardTop + cardH - dp(38);
-        roundRect(c, m + dp(20), barY, w - m - dp(20), barY + dp(8), dp(4), Color.parseColor("#EFE6D6"));
+        txtLeft(c, "今日已到账", m + dp(20), cardTop + dp(44), 15, B_MUTED, false);
+        bigAmount(c, money(amount), m + dp(16), cardTop + dp(132), w - 2 * m - dp(32), Paint.Align.LEFT, B_ORANGE);
+        txtLeft(c, start + " → " + end, m + dp(20), cardTop + dp(170), 12, B_MUTED, false);
+        float barY = cardTop + cardH - dp(44);
+        roundRect(c, m + dp(20), barY, w - m - dp(20), barY + dp(10), dp(5), Color.parseColor("#EFE6D6"));
         float pw = (w - 2 * m - dp(40)) * (float) Math.max(0.02, progress);
-        roundRect(c, m + dp(20), barY, m + dp(20) + pw, barY + dp(8), dp(4), B_ORANGE);
-        txtLeft(c, "已完成 " + Math.round(progress * 100) + "%", m + dp(20), barY + dp(30), 11, B_MUTED, false);
-        txt(c, "目标 " + money0(dailySalary), w - m - dp(20), barY + dp(30), 11, B_MUTED, Paint.Align.RIGHT, false);
+        roundRect(c, m + dp(20), barY, m + dp(20) + pw, barY + dp(10), dp(5), B_ORANGE);
+        txtLeft(c, "已完成 " + Math.round(progress * 100) + "%", m + dp(20), barY + dp(34), 12, B_MUTED, false);
+        txt(c, "目标 " + money0(dailySalary), w - m - dp(20), barY + dp(34), 12, B_MUTED, Paint.Align.RIGHT, false);
 
-        float gTop = cardTop + cardH + dp(18), gH = dp(84), gGap = dp(10);
+        float gTop = cardTop + cardH + dp(24), gH = dp(110), gGap = dp(12);
         float gW = (w - 2 * m - 2 * gGap) / 3;
         String[] labels = {"每分钟", "每秒", "时薪"};
         String[] vals = {"¥" + String.format("%.2f", ratePerMin), "¥" + String.format("%.4f", ratePerSec), "¥" + String.format("%.0f", ratePerMin * 60) + "/h"};
         for (int i = 0; i < 3; i++) {
             float l = m + i * (gW + gGap);
             roundRect(c, l, gTop, l + gW, gTop + gH, dp(16), B_CARD);
-            txt(c, vals[i], l + gW / 2, gTop + dp(38), 15, B_TEXT, Paint.Align.CENTER, true);
-            txt(c, labels[i], l + gW / 2, gTop + dp(64), 11, B_MUTED);
+            txt(c, vals[i], l + gW / 2, gTop + dp(50), 17, B_TEXT, Paint.Align.CENTER, true);
+            txt(c, labels[i], l + gW / 2, gTop + dp(82), 12, B_MUTED);
         }
     }
 
@@ -197,16 +218,18 @@ public class MeterView extends View {
         p.setStyle(Paint.Style.FILL); c.drawRect(0, 0, w, h, p); p.setShader(null);
 
         float m = dp(18);
-        txtLeft(c, "今日已到账", m, dp(40), 13, C_MUTED, false);
-        txtLeft(c, money(amount), m - dp(2), dp(100), 42, C_CYAN, true);
-        txtLeft(c, start + " → " + end, m, dp(128), 12, C_MUTED, false);
+        txtLeft(c, "今日已到账", m, dp(44), 15, C_MUTED, false);
+        // 超大金额占满整行，成为绝对主体
+        bigAmount(c, money(amount), m - dp(2), dp(140), w - 2 * m, Paint.Align.LEFT, C_CYAN);
+        txtLeft(c, start + " → " + end, m, dp(176), 12, C_MUTED, false);
 
-        float r = dp(38), cy = dp(90);
-        float cx1 = w - m - r - dp(44), cx2 = w - m - r;
-        drawRing(c, cx1, cy, r, timeProgress, C_CYAN, "工时");
-        drawRing(c, cx2, cy, r, progress, C_PURPLE, "收入");
+        // 双环移到金额下方一行，居中排布；半径 dp(32)、间距 dp(80) > 直径 dp(64)，不重叠
+        float r = dp(32), cy = dp(264), mid = w / 2f;
+        drawRing(c, mid - dp(40), cy, r, timeProgress, C_CYAN, "工时");
+        drawRing(c, mid + dp(40), cy, r, progress, C_PURPLE, "收入");
 
-        float gTop = dp(168), gH = dp(92), gGap = dp(10);
+        // 数据网格：加高卡片、拉开行距，填满下半屏
+        float gTop = dp(330), gH = Math.max(dp(96), (h - gTop - dp(24)) / 2f - dp(8)), gGap = dp(16);
         float gW = (w - 2 * m - gGap) / 2;
         String[][] data = {
                 {"已工作时长", workedMin + " 分钟"},
@@ -218,8 +241,8 @@ public class MeterView extends View {
             int col = i % 2, row = i / 2;
             float l = m + col * (gW + gGap), t = gTop + row * (gH + gGap);
             roundRect(c, l, t, l + gW, t + gH, dp(16), Color.parseColor("#2A2C5A"));
-            txtLeft(c, data[i][0], l + dp(16), t + dp(32), 12, C_MUTED, false);
-            txtLeft(c, data[i][1], l + dp(16), t + dp(66), 19, C_TEXT, true);
+            txtLeft(c, data[i][0], l + dp(16), t + gH * 0.35f, 13, C_MUTED, false);
+            txtLeft(c, data[i][1], l + dp(16), t + gH * 0.72f, 22, C_TEXT, true);
         }
     }
 
@@ -231,7 +254,7 @@ public class MeterView extends View {
         c.drawArc(new RectF(cx - r, cy - r, cx + r, cy + r), -90,
                 (float) Math.max(5, 360 * prog), false, p);
         p.setStrokeCap(Paint.Cap.BUTT);
-        txt(c, Math.round(prog * 100) + "%", cx, cy + dp(2), 15, Color.WHITE, Paint.Align.CENTER, true);
-        txt(c, label, cx, cy + dp(22), 10, C_MUTED);
+        txt(c, Math.round(prog * 100) + "%", cx, cy + dp(2), 13, Color.WHITE, Paint.Align.CENTER, true);
+        txt(c, label, cx, cy + r + dp(20), 11, C_MUTED);
     }
 }
