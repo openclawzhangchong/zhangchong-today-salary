@@ -81,7 +81,9 @@ buf = ctypes.create_string_buffer(w * h * 4)
 gdi32.GetDIBits(memdc, bmp, 0, h, buf, ctypes.byref(bi), 0)
 
 img = Image.frombuffer("RGBA", (w, h), buf, "raw", "BGRA", 0, 1)
-path = os.path.join(OUT_DIR, "app-windows.png")
+import sys
+out_name = sys.argv[1] if len(sys.argv) > 1 else "app-windows.png"
+path = os.path.join(OUT_DIR, out_name)
 img.save(path)
 print("saved:", path, img.size)
 

@@ -8,6 +8,7 @@
 """
 import tkinter as tk
 from tkinter import ttk, messagebox
+import windows_meter
 import json
 import os
 import sys
@@ -98,6 +99,7 @@ def default_config():
         "end": "17:30",
         "interval": 10,
         "sfx": "金币落地",
+        "theme": "黑金曜石",
         "offset": 0.0,
         "paused": False,
         "paused_value": 0.0,
@@ -119,7 +121,7 @@ def load_config():
     # 跨天：全新的一天，跟随时钟从零算起；但保留用户设置
     if cfg.get("date") != datetime.date.today().isoformat():
         fresh = default_config()
-        for k in ("daily_salary", "start", "end", "interval", "voice", "sfx"):
+        for k in ("daily_salary", "start", "end", "interval", "voice", "sfx", "theme"):
             fresh[k] = cfg.get(k, fresh[k])
         cfg = fresh
     try:
@@ -202,43 +204,57 @@ class App:
         self.root.title(APP_NAME)
         self.root.geometry("580x700")
         self.root.resizable(False, False)
-        self.root.configure(bg="#16233A")
         try:
             self.root.iconbitmap(resource_path("app.ico"))
         except Exception:
             pass
 
-        f = lambda size, bold=False: ("Microsoft YaHei UI", size, "bold" if bold else "normal")
+        f = lambda size, bold=False: (windows_meter.FONT, size, "bold" if bold else "normal")
+        self.drawer_open = False
 
-        tk.Label(self.root, text=APP_NAME, font=f(20, True),
-                 bg="#16233A", fg="#FFD75E").pack(pady=(16, 2))
-        tk.Label(self.root, text="把上班时间，换成看得见的钱", font=f(11),
-                 bg="#16233A", fg="#8FA6C4").pack(pady=(0, 12))
+        # 主页铺满；抽屉用 place 覆盖，默认隐藏
+        self.home = tk.Frame(self.root)
+        self.home.pack(fill="both", expand=True)
+        self.drawer = tk.Frame(self.root, bg="#16233A")
 
-        self.amount_var = tk.StringVar(value="¥ 0.00")
-        tk.Label(self.root, textvariable=self.amount_var,
-                 font=("Microsoft YaHei UI", 58, "bold"),
-                 bg="#16233A", fg="#FFD75E").pack(pady=(0, 2))
+        # ---------- 主页：金额为主体 ----------
+        self.top_bar = tk.Frame(self.home)
+        self.top_bar.pack(fill="x")
+        self.title_view = tk.Label(self.top_bar, text=APP_NAME, font=f(20, True))
+        self.title_view.pack(side="left", padx=(24, 0), pady=16)
+        self.gear_view = tk.Label(self.top_bar, text="⚙", font=(windows_meter.FONT, 22),
+                                  cursor="hand2")
+        self.gear_view.pack(side="right", padx=(0, 24), pady=12)
+        self.gear_view.bind("<Button-1>", lambda e: self.toggle_drawer())
 
-        self.rate_var = tk.StringVar()
-        tk.Label(self.root, textvariable=self.rate_var, font=f(11),
-                 bg="#16233A", fg="#8FA6C4").pack()
+        self.meter = windows_meter.MeterCanvas(
+            self.home, theme=self.cfg.get("theme", "黑金曜石"), on_tap=self.toggle)
+        self.meter.pack(fill="both", expand=True)
 
-        self.status_var = tk.StringVar()
-        tk.Label(self.root, textvariable=self.status_var, font=f(11),
-                 bg="#16233A", fg="#5DCAA5").pack(pady=(6, 12))
+        self.mood_bar = tk.Frame(self.home)
+        self.mood_bar.pack(fill="x")
+        self.mood1 = tk.Label(self.mood_bar, text="每一秒，都在悄悄累积", font=f(14))
+        self.mood1.pack()
+        self.mood2 = tk.Label(self.mood_bar, text="慢慢来，钱一直在涨", font=f(12))
+        self.mood2.pack(pady=(4, 16))
 
-        self.canvas = tk.Canvas(self.root, width=500, height=12, bg="#22334D",
-                                highlightthickness=0, bd=0)
-        self.canvas.pack(pady=(0, 6))
-        self.bar = self.canvas.create_rectangle(0, 0, 0, 12, fill="#FFD75E", outline="")
+        # ---------- 设置抽屉 ----------
+        self._build_drawer(f)
 
-        self.clock_var = tk.StringVar()
-        tk.Label(self.root, textvariable=self.clock_var, font=f(11),
-                 bg="#16233A", fg="#8FA6C4").pack(pady=(0, 14))
+        self.apply_theme_colors()
 
-        box = tk.Frame(self.root, bg="#1E2F49", padx=18, pady=14)
-        box.pack(padx=28, fill="both")
+    def _build_drawer(self, f):
+        head = tk.Frame(self.drawer, bg="#16233A")
+        head.pack(fill="x", pady=(16, 8))
+        tk.Label(head, text="设置", font=f(20, True), bg="#16233A",
+                 fg="#FFD75E").pack(side="left", padx=24)
+        back = tk.Label(head, text="完成 ✕", font=f(13), bg="#16233A",
+                        fg="#8FA6C4", cursor="hand2")
+        back.pack(side="right", padx=24)
+        back.bind("<Button-1>", lambda e: self.toggle_drawer())
+
+        box = tk.Frame(self.drawer, bg="#1E2F49", padx=18, pady=14)
+        box.pack(padx=28, pady=(8, 0), fill="both")
 
         self.salary_var = tk.StringVar()
         self.start_var = tk.StringVar()
@@ -268,31 +284,70 @@ class App:
         self.sfx_combo.grid(row=4, column=1, sticky="e", pady=6)
         self.sfx_combo.bind("<<ComboboxSelected>>", lambda e: self.on_sfx_change())
 
-        tk.Label(self.root, text="间隔示例：5 / 10 / 20 / 50，填 0 可关闭播报",
-                 font=f(10), bg="#16233A", fg="#526A8A").pack(pady=(4, 0))
+        tk.Label(box, text="界面主题", font=f(11), bg="#1E2F49", fg="#C9D6E8",
+                 anchor="w").grid(row=5, column=0, sticky="w", pady=6)
+        self.theme_var = tk.StringVar()
+        self.theme_combo = ttk.Combobox(box, textvariable=self.theme_var, width=12,
+                                        values=windows_meter.THEMES, state="readonly")
+        self.theme_combo.grid(row=5, column=1, sticky="e", pady=6)
+        self.theme_combo.bind("<<ComboboxSelected>>", lambda e: self.on_theme_change())
 
-        btn_row = tk.Frame(self.root, bg="#16233A")
-        btn_row.pack(pady=(12, 4))
+        self.status_var = tk.StringVar()
+        tk.Label(self.drawer, textvariable=self.status_var, font=f(11),
+                 bg="#16233A", fg="#5DCAA5").pack(pady=(10, 0))
+
+        btn_row = tk.Frame(self.drawer, bg="#16233A")
+        btn_row.pack(pady=(8, 4))
         self.toggle_btn = tk.Button(btn_row, text="暂停计时", command=self.toggle,
                                     font=f(12, True), bg="#FFD75E", fg="#1A2B45",
                                     activebackground="#F5C518", relief="flat",
-                                    width=12, height=2, cursor="hand2")
-        self.toggle_btn.grid(row=0, column=0, padx=8)
+                                    width=10, height=2, cursor="hand2")
+        self.toggle_btn.grid(row=0, column=0, padx=6)
         tk.Button(btn_row, text="重置今日", command=self.reset, font=f(12),
                   bg="#2A3D5A", fg="#D6E2F0", activebackground="#36507A",
-                  relief="flat", width=10, height=2, cursor="hand2").grid(row=0, column=1, padx=8)
+                  relief="flat", width=10, height=2, cursor="hand2").grid(row=0, column=1, padx=6)
         tk.Button(btn_row, text="试听音效", command=self.preview, font=f(12),
                   bg="#2A3D5A", fg="#D6E2F0", activebackground="#36507A",
-                  relief="flat", width=10, height=2, cursor="hand2").grid(row=0, column=2, padx=8)
+                  relief="flat", width=10, height=2, cursor="hand2").grid(row=0, column=2, padx=6)
 
         self.voice_var = tk.BooleanVar()
-        tk.Checkbutton(self.root, text="到达间隔时语音播报", variable=self.voice_var,
+        tk.Checkbutton(self.drawer, text="到达间隔时语音播报", variable=self.voice_var,
                        command=self.on_voice_toggle, font=f(11), bg="#16233A",
                        fg="#8FA6C4", selectcolor="#1E2F49",
-                       activebackground="#16233A").pack(pady=(2, 10))
+                       activebackground="#16233A").pack(pady=(2, 6))
 
-        tk.Label(self.root, text="按真实时钟自动计薪 · 设置自动保存 · 跨天自动归零",
+        tk.Label(self.drawer, text="点主屏可暂停/继续 · 设置自动保存 · 跨天自动归零",
                  font=f(10), bg="#16233A", fg="#526A8A").pack(pady=(0, 8))
+
+    def apply_theme_colors(self):
+        """标题栏、齿轮、情绪文案跟随主题配色"""
+        c = self.meter
+        top_bg = c.title_bg_color()
+        bot_bg = c.bg_color()
+        self.root.configure(bg=bot_bg)
+        self.home.configure(bg=bot_bg)
+        self.top_bar.configure(bg=top_bg)
+        self.title_view.configure(bg=top_bg, fg=c.title_color())
+        self.gear_view.configure(bg=top_bg, fg=c.accent_color())
+        self.mood_bar.configure(bg=bot_bg)
+        self.mood1.configure(bg=bot_bg, fg=c.mood_color())
+        self.mood2.configure(bg=bot_bg, fg=c.accent_color())
+
+    def toggle_drawer(self):
+        if self.drawer_open:
+            self.drawer.place_forget()
+            self.drawer_open = False
+        else:
+            self.on_apply()
+            self.drawer.place(x=0, y=0, relwidth=1, relheight=1)
+            self.drawer.lift()
+            self.drawer_open = True
+
+    def on_theme_change(self):
+        self.cfg["theme"] = self.theme_var.get()
+        self.meter.set_theme(self.cfg["theme"])
+        self.apply_theme_colors()
+        save_config(self.cfg)
 
     def apply_initial_values(self):
         self.salary_var.set(str(int(self.cfg["daily_salary"])))
@@ -300,6 +355,7 @@ class App:
         self.end_var.set(self.cfg["end"])
         self.interval_var.set(str(self.cfg["interval"]))
         self.sfx_var.set(self.cfg.get("sfx", "金币落地"))
+        self.theme_var.set(self.cfg.get("theme", "黑金曜石"))
         self.voice_var.set(bool(self.cfg.get("voice", True)))
         self.update_toggle_btn()
 
@@ -393,10 +449,11 @@ class App:
         now = datetime.datetime.now()
         if self.cfg.get("date") != now.date().isoformat():
             fresh = default_config()
-            for k in ("daily_salary", "start", "end", "interval", "voice", "sfx"):
+            for k in ("daily_salary", "start", "end", "interval", "voice", "sfx", "theme"):
                 fresh[k] = self.cfg.get(k, fresh[k])
             self.cfg = fresh
             self.rate = self.calc_rate()
+            self.meter.set_theme(self.cfg["theme"])
             self.cfg["announced"] = 0
             self.apply_initial_values()
 
@@ -420,16 +477,21 @@ class App:
 
     def refresh_labels(self):
         earned = self.current_earned()
-        self.amount_var.set("¥ %s" % format(earned, ",.2f"))
-        self.rate_var.set("每秒 ¥%.4f   ·   每分钟 ¥%.2f" % (self.rate, self.rate * 60))
         worked, total = self.work_seconds()
         ratio = worked / total if total > 0 else 0
-        self.canvas.coords(self.bar, 0, 0, int(500 * ratio), 12)
         remain = max(0, total - worked)
-        h, m = int(remain // 3600), int((remain % 3600) // 60)
-        self.clock_var.set(
-            "%s — %s   ·   已过 %d%%   ·   剩余约 %d小时%02d分"
-            % (self.cfg["start"], self.cfg["end"], int(ratio * 100), h, m)
+        self.meter.set_state(
+            amount=earned,
+            progress=ratio,
+            time_progress=ratio,
+            paused=bool(self.cfg.get("paused")),
+            start=self.cfg["start"],
+            end=self.cfg["end"],
+            daily_salary=self.cfg["daily_salary"],
+            rate_per_min=self.rate * 60,
+            rate_per_sec=self.rate,
+            worked_min=int(worked // 60),
+            remain_min=int(remain // 60),
         )
 
     def on_close(self):

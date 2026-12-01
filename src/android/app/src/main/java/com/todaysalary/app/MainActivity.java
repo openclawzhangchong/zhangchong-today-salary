@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
     private Button toggleBtn;
     private CheckBox voiceCheck;
     private MeterView meterView;
+    private TextView titleView, gearView, mood1View, mood2View;
 
     private double dailySalary = 200;
     private int startSec = 8 * 3600, endSec = 18 * 3600;
@@ -230,34 +231,136 @@ public class MainActivity extends Activity {
         return row;
     }
 
+    private android.widget.FrameLayout drawerRoot;
+    private View drawerPanel;
+    private LinearLayout moodLayer;
+
     private void buildUi() {
+        // 主题名旧→新映射（老用户升级不丢配置）
+        if ("金币主角".equals(theme)) theme = MeterView.THEME_OBSIDIAN;
+        else if ("极简数字".equals(theme)) theme = MeterView.THEME_CREAM;
+        else if ("仪表盘".equals(theme)) theme = MeterView.THEME_GLOW;
+
+        drawerRoot = new android.widget.FrameLayout(this);
+        drawerRoot.setBackgroundColor(Color.parseColor("#16233A"));
+
+        // ---------- 主页：金额为主，情绪文案 ----------
+        LinearLayout home = new LinearLayout(this);
+        home.setOrientation(LinearLayout.VERTICAL);
+        // 背景交给 MeterView 按主题绘制，保证三套配色铺满
+        home.setBackgroundColor(Color.parseColor("#0B0C0E"));
+
+        // 顶部标题栏 + 设置齿轮
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        topBar.setPadding(44, 44, 44, 0);
+        titleView = new TextView(this);
+        titleView.setText("今日薪资");
+        titleView.setTextColor(Color.parseColor("#FFD75E"));
+        titleView.setTextSize(20);
+        titleView.setTypeface(null, android.graphics.Typeface.BOLD);
+        topBar.addView(titleView);
+        gearView = new TextView(this);
+        gearView.setText("⚙");
+        gearView.setTextSize(22);
+        gearView.setTextColor(Color.parseColor("#FFD75E"));
+        gearView.setGravity(Gravity.CENTER);
+        gearView.setPadding(20, 8, 8, 8);
+        gearView.setOnClickListener(v -> toggleDrawer());
+        topBar.addView(gearView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        titleView.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        home.addView(topBar);
+
+        // 主视觉：三套主题仪表盘，占满剩余空间
+        meterView = new MeterView(this);
+        meterView.setTheme(theme);
+        meterView.setOnTap(() -> toggle());
+        home.addView(meterView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // 底部情绪文案层
+        moodLayer = new LinearLayout(this);
+        moodLayer.setOrientation(LinearLayout.VERTICAL);
+        moodLayer.setGravity(Gravity.CENTER);
+        moodLayer.setPadding(0, 0, 0, 60);
+        mood1View = new TextView(this);
+        mood1View.setText("每一秒，都在悄悄累积");
+        mood1View.setTextColor(Color.parseColor("#5DCAA5"));
+        mood1View.setTextSize(14);
+        mood1View.setGravity(Gravity.CENTER);
+        moodLayer.addView(mood1View);
+        mood2View = new TextView(this);
+        mood2View.setText("慢慢来，钱一直在涨");
+        mood2View.setTextColor(Color.parseColor("#8FA6C4"));
+        mood2View.setTextSize(12);
+        mood2View.setGravity(Gravity.CENTER);
+        mood2View.setPadding(0, 6, 0, 0);
+        moodLayer.addView(mood2View);
+        home.addView(moodLayer, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        drawerRoot.addView(home);
+
+        // ---------- 设置抽屉：叠加在主页上，默认隐藏 ----------
+        ScrollView drawerScroll = new ScrollView(this);
+        drawerPanel = buildDrawer();
+        drawerScroll.addView(drawerPanel);
+        android.widget.FrameLayout.LayoutParams dl = new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                android.widget.FrameLayout.LayoutParams.MATCH_PARENT);
+        drawerScroll.setVisibility(View.GONE);
+        drawerScroll.setBackgroundColor(Color.parseColor("#16233A"));
+        drawerScroll.setId(0x7F030001);
+        drawerRoot.addView(drawerScroll, dl);
+
+        setContentView(drawerRoot);
+        applyThemeColors();
+        refreshUi();
+    }
+
+    /** 标题/齿轮/情绪文案跟着主题配色走 */
+    private void applyThemeColors() {
+        if (meterView == null) return;
+        if (titleView != null) titleView.setTextColor(meterView.titleColor());
+        if (gearView != null) gearView.setTextColor(meterView.accentColor());
+        if (mood1View != null) mood1View.setTextColor(meterView.moodColor());
+        if (mood2View != null) mood2View.setTextColor(meterView.accentColor());
+    }
+
+    private void toggleDrawer() {
+        View d = findViewById(0x7F030001);
+        if (d == null) return;
+        d.setVisibility(d.getVisibility() == View.GONE ? View.VISIBLE : View.GONE);
+        if (moodLayer != null) moodLayer.setVisibility(d.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
+    }
+
+    private View buildDrawer() {
         int pad = 44;
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.parseColor("#16233A"));
         root.setPadding(pad, 48, pad, 36);
 
-        TextView title = new TextView(this);
-        title.setText("今日薪资");
-        title.setTextColor(Color.parseColor("#FFD75E"));
-        title.setTextSize(26);
-        title.setGravity(Gravity.CENTER);
-        root.addView(title);
+        TextView dTitle = new TextView(this);
+        dTitle.setText("设置  ‹");
+        dTitle.setTextColor(Color.parseColor("#FFD75E"));
+        dTitle.setTextSize(22);
+        dTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+        dTitle.setOnClickListener(v -> toggleDrawer());
+        root.addView(dTitle);
 
-        TextView sub = new TextView(this);
-        sub.setText("把上班时间，换成看得见的钱");
-        sub.setTextColor(Color.parseColor("#8FA6C4"));
-        sub.setTextSize(13);
-        sub.setGravity(Gravity.CENTER);
-        sub.setPadding(0, 6, 0, 28);
-        root.addView(sub);
-
-        // 三套可切换主题的主屏仪表盘
-        meterView = new MeterView(this);
-        meterView.setTheme(theme);
-        meterView.setOnTap(() -> toggle());
-        root.addView(meterView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 560));
+        TextView dSub = new TextView(this);
+        dSub.setText("点右上角「设置 ‹」返回主页");
+        dSub.setTextColor(Color.parseColor("#8FA6C4"));
+        dSub.setTextSize(12);
+        dSub.setPadding(0, 4, 0, 24);
+        root.addView(dSub);
 
         rateLabel = new TextView(this);
         rateLabel.setTextColor(Color.parseColor("#8FA6C4"));
@@ -312,7 +415,7 @@ public class MainActivity extends Activity {
         themeSpinner = new Spinner(this);
         ArrayAdapter<String> themeAdapter = new ArrayAdapter<>(this,
                 android.R.layout.simple_spinner_item,
-                new String[]{MeterView.THEME_COIN, MeterView.THEME_MINI, MeterView.THEME_GAUGE});
+                new String[]{MeterView.THEME_OBSIDIAN, MeterView.THEME_CREAM, MeterView.THEME_GLOW});
         themeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         themeSpinner.setAdapter(themeAdapter);
         themeRow.addView(themeSpinner, new LinearLayout.LayoutParams(0,
@@ -324,6 +427,7 @@ public class MainActivity extends Activity {
                 if (!selected.equals(theme)) {
                     theme = selected;
                     if (meterView != null) meterView.setTheme(theme);
+                    applyThemeColors();
                     saveState();
                 }
             }
@@ -384,15 +488,11 @@ public class MainActivity extends Activity {
         // 恢复音效与主题选择
         if ("拼多多叮咚".equals(sfx)) sfxSpinner.setSelection(1);
         else sfxSpinner.setSelection(0);
-        if (MeterView.THEME_MINI.equals(theme)) themeSpinner.setSelection(1);
-        else if (MeterView.THEME_GAUGE.equals(theme)) themeSpinner.setSelection(2);
+        if (MeterView.THEME_CREAM.equals(theme)) themeSpinner.setSelection(1);
+        else if (MeterView.THEME_GLOW.equals(theme)) themeSpinner.setSelection(2);
         else themeSpinner.setSelection(0);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.parseColor("#16233A"));
-        scroll.addView(root);
-        setContentView(scroll);
-        refreshUi();
+        return root;
     }
 
     private void applySettings() {
@@ -482,8 +582,8 @@ public class MainActivity extends Activity {
                 endInput.setText(fmtTime(endSec));
                 intervalInput.setText(String.valueOf(interval));
                 sfxSpinner.setSelection("拼多多叮咚".equals(sfx) ? 1 : 0);
-                themeSpinner.setSelection(MeterView.THEME_MINI.equals(theme) ? 1 :
-                        MeterView.THEME_GAUGE.equals(theme) ? 2 : 0);
+                themeSpinner.setSelection(MeterView.THEME_CREAM.equals(theme) ? 1 :
+                        MeterView.THEME_GLOW.equals(theme) ? 2 : 0);
             }
             if (!paused && interval > 0) {
                 int level = (int) (currentEarned() / interval);
@@ -519,15 +619,22 @@ public class MainActivity extends Activity {
 
     private void refreshUi() {
         long[] wt = workSeconds();
-        double prog = wt[1] > 0 ? (double) wt[0] / wt[1] : 0;
+        double timeProg = wt[1] > 0 ? (double) wt[0] / wt[1] : 0;
+        double earned = currentEarned();
+        double incomeProg = dailySalary > 0 ? Math.min(1.0, earned / dailySalary) : 0;
+        int workedMin = (int) (wt[0] / 60);
+        int remainMin = (int) (Math.max(0, wt[1] - wt[0]) / 60);
         if (meterView != null) {
-            meterView.setState(currentEarned(), prog, paused,
-                    fmtTime(startSec), fmtTime(endSec));
+            meterView.setState(earned, incomeProg, timeProg, paused,
+                    fmtTime(startSec), fmtTime(endSec), dailySalary,
+                    rate * 60, rate, workedMin, remainMin);
         }
-        rateLabel.setText(String.format(Locale.getDefault(),
+        if (rateLabel != null) rateLabel.setText(String.format(Locale.getDefault(),
                 "每秒 ¥%.4f   ·   每分钟 ¥%.2f", rate, rate * 60));
-        toggleBtn.setText(paused ? "继续计时" : "暂停计时");
-        toggleBtn.setBackgroundColor(Color.parseColor(paused ? "#5DCAA5" : "#FFD75E"));
+        if (toggleBtn != null) {
+            toggleBtn.setText(paused ? "继续计时" : "暂停计时");
+            toggleBtn.setBackgroundColor(Color.parseColor(paused ? "#5DCAA5" : "#FFD75E"));
+        }
     }
 
     private void createChannel() {
